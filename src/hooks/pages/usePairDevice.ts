@@ -1,19 +1,51 @@
+import { invoke } from '@tauri-apps/api/core'
+import { listen, type UnlistenFn } from '@tauri-apps/api/event'
+import { computed, onMounted, onUnmounted, ref, type ComputedRef, type Ref } from 'vue'
+
+import type { TPairingState, TPairingStatus } from '../../types/pairing'
+
 interface IUsePairDevice {
-  qrPayload: string
+  qrPayload: Ref<string>
+  pairingState: ComputedRef<TPairingState>
+  statusText: ComputedRef<string>
 }
 
-// 32 symbols so a random byte maps to one without modulo bias
-const ALPHABET = 'abcdefghijklmnopqrstuvwxyz234567'
-
-const randomString = (length: number): string =>
-  Array.from(crypto.getRandomValues(new Uint8Array(length)), (byte) => ALPHABET[byte % 32]).join('')
+const describe = (status: TPairingStatus): string => {
+  switch (status.state) {
+    case 'waiting':
+      return 'Waiting for your phone to scan…'
+    case 'pairing':
+      return 'Pairing…'
+    case 'connected':
+      return `Connected to ${status.address}`
+    case 'failed':
+      return status.message
+  }
+}
 
 const usePairDevice = (): IUsePairDevice => {
-  // Android's "Pair device with QR code" reads this payload, then advertises service S over mDNS
-  // shortcut: made in the UI for now; move to Rust when adb pairing lands, since adb pair needs P
-  const qrPayload = `WIFI:T:ADB;S:wd-${randomString(10)};P:${randomString(12)};;`
+  const qrPayload = ref<string>('')
+  const status = ref<TPairingStatus>({ state: 'waiting' })
+  let unlisten: UnlistenFn | undefined
 
-  return { qrPayload }
+  onMounted(async () => {
+    unlisten = await listen<TPairingStatus>('pairing-status', (event) => {
+      status.value = event.payload
+    })
+    try {
+      qrPayload.value = await invoke<string>('start_pairing')
+    } catch (error) {
+      status.value = { state: 'failed', message: String(error) }
+    }
+  })
+
+  onUnmounted(() => unlisten?.())
+
+  return {
+    qrPayload,
+    pairingState: computed(() => status.value.state),
+    statusText: computed(() => describe(status.value)),
+  }
 }
 
 export default usePairDevice

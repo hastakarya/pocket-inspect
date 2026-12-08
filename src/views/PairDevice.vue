@@ -3,12 +3,12 @@ import PairInstructions from '../components/PairInstructions.vue'
 import QrCard from '../components/QrCard.vue'
 import usePairDevice from '../hooks/pages/usePairDevice'
 
-const { qrPayload } = usePairDevice()
+const { qrPayload, pairingState, statusText } = usePairDevice()
 </script>
 
 <template>
   <main class="pair-device">
-    <QrCard :payload="qrPayload" status="Waiting for your phone to scan…" />
+    <QrCard :payload="qrPayload" :state="pairingState" :status="statusText" />
     <PairInstructions />
   </main>
 </template>

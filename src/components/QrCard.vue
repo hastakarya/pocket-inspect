@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import useQrCard from '../hooks/components/useQrCard'
+import type { TPairingState } from '../types/pairing'
 
 interface IQrCardProps {
   payload: string
+  state: TPairingState
   status: string
 }
 
@@ -15,8 +17,8 @@ const { qrImage } = useQrCard(() => props.payload)
     <div class="qr-code">
       <img v-if="qrImage" :src="qrImage" alt="QR code for pairing" width="200" height="200">
     </div>
-    <p class="status" role="status">
-      <span class="spinner" aria-hidden="true" />
+    <p class="status" :data-state="state" role="status">
+      <span v-if="state === 'waiting' || state === 'pairing'" class="spinner" aria-hidden="true" />
       {{ status }}
     </p>
   </section>
@@ -52,11 +54,21 @@ const { qrImage } = useQrCard(() => props.payload)
   display: flex;
   align-items: center;
   gap: 8px;
+  max-width: 232px;
   font-size: 13px;
   color: var(--muted);
 }
 
+.status[data-state='connected'] {
+  color: var(--success);
+}
+
+.status[data-state='failed'] {
+  color: var(--danger);
+}
+
 .spinner {
+  flex: none;
   width: 14px;
   height: 14px;
   border: 2px solid var(--accent);
