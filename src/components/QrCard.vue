@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import useQrCard from '../hooks/components/useQrCard'
+import BaseCard from './BaseCard.vue'
 import type { TPairingState } from '../types/pairing'
 
 interface IQrCardProps {
@@ -13,7 +14,7 @@ const { qrImage } = useQrCard(() => props.payload)
 </script>
 
 <template>
-  <section class="qr-card">
+  <BaseCard>
     <div class="qr-code">
       <img v-if="qrImage" :src="qrImage" alt="QR code for pairing" width="200" height="200">
     </div>
@@ -21,22 +22,10 @@ const { qrImage } = useQrCard(() => props.payload)
       <span v-if="state === 'waiting' || state === 'pairing'" class="spinner" aria-hidden="true" />
       {{ status }}
     </p>
-  </section>
+  </BaseCard>
 </template>
 
 <style scoped>
-.qr-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 18px;
-  padding: 28px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  box-shadow: 0 4px 16px rgb(0 0 0 / 6%);
-}
-
 /* Stays dark on white in every theme: phone cameras read inverted QR codes poorly */
 .qr-code {
   width: 232px;

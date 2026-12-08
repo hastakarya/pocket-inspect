@@ -1,0 +1,33 @@
+<script setup lang="ts">
+import ManualPairForm from '../components/ManualPairForm.vue'
+import PairInstructions from '../components/PairInstructions.vue'
+import PairStep from '../components/PairStep.vue'
+
+const emit = defineEmits(['switch'])
+</script>
+
+<template>
+  <main class="pair-view">
+    <ManualPairForm />
+    <PairInstructions
+      title="Pair with a code"
+      switch-label="Use the QR code instead"
+      @switch="emit('switch')"
+    >
+      <template #subtitle>
+        Use this when the QR code keeps loading, like on office Wi-Fi where devices can’t
+        find each other.
+      </template>
+      <PairStep title="Open Wireless debugging">
+        Settings → Developer options → Wireless debugging. Type its IP address & Port as
+        the connect address.
+      </PairStep>
+      <PairStep title="Tap Pair device with pairing code">
+        Type the IP address & port it shows as the pairing address, then the 6-digit code.
+      </PairStep>
+      <PairStep title="Press Pair">
+        The app pairs, then connects. You pair once per computer.
+      </PairStep>
+    </PairInstructions>
+  </main>
+</template>

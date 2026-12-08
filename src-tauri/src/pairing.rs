@@ -1,5 +1,7 @@
 //! QR pairing: show a code, wait for the phone to advertise it over mDNS, then pair and connect.
+//! Manual pairing: the user types the addresses, for networks where mDNS can't reach the phone.
 
+use std::net::SocketAddr;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::thread;
 use std::time::Duration;
@@ -49,6 +51,41 @@ pub fn start_pairing(
     });
 
     Ok(payload)
+}
+
+/// Pairs with the address and code from the phone's "Pair device with pairing code", then
+/// connects to the "IP address & Port" from its Wireless debugging screen. Returns that address.
+#[tauri::command]
+pub async fn pair_manually(
+    sessions: State<'_, PairingSessions>,
+    pair_address: String,
+    code: String,
+    connect_address: String,
+) -> Result<String, String> {
+    let pair_address = parse_address(&pair_address, "pairing address")?;
+    let connect_address = parse_address(&connect_address, "connect address")?;
+    if code.len() != 6 || !code.bytes().all(|byte| byte.is_ascii_digit()) {
+        return Err("The pairing code is 6 digits.".into());
+    }
+    // Stops a QR session still waiting in the background
+    sessions.0.fetch_add(1, Ordering::SeqCst);
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let adb = Adb::locate()?;
+        adb.pair(&pair_address, &code)?;
+        adb.connect(&connect_address)?;
+        Ok(connect_address)
+    })
+    .await
+    .map_err(|err| format!("Pairing stopped unexpectedly: {err}"))?
+}
+
+fn parse_address(value: &str, label: &str) -> Result<String, String> {
+    value
+        .trim()
+        .parse::<SocketAddr>()
+        .map(|address| address.to_string())
+        .map_err(|_| format!("The {label} looks like 192.168.1.20:37123."))
 }
 
 /// `Ok(None)` means a newer session replaced this one.
@@ -129,6 +166,21 @@ mod tests {
     fn host_drops_the_port() {
         assert_eq!(host("192.168.1.20:40123"), "192.168.1.20");
         assert_eq!(host("[fe80::1]:40123"), "[fe80::1]");
+    }
+
+    #[test]
+    fn parse_address_accepts_ip_and_port_only() {
+        assert_eq!(
+            parse_address(" 10.101.115.131:42509 ", "x"),
+            Ok("10.101.115.131:42509".into())
+        );
+        assert_eq!(
+            parse_address("[fe80::1]:5555", "x"),
+            Ok("[fe80::1]:5555".into())
+        );
+        assert!(parse_address("10.101.115.131", "x").is_err());
+        assert!(parse_address("phone.local:5555", "x").is_err());
+        assert!(parse_address("1.2.3.4:5555; rm -rf /", "x").is_err());
     }
 
     #[test]
