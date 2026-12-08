@@ -1,0 +1,28 @@
+:root {
+  --bg: #F6F8FA;
+  --surface: #FFFFFF;
+  --text: #1F2328;
+  --muted: #59636E;
+  --border: #D1D9E0;
+  --accent: #0969DA;
+  --on-accent: #FFFFFF;
+  --selected: #DDF4FF;
+  --success: #1A7F37;
+  --danger: #CF222E;
+
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+}
