@@ -34,14 +34,12 @@ pub fn fetch_pages(port: u16) -> Result<Vec<Page>, String> {
     let fail = |err: std::io::Error| format!("Could not read pages from Chrome: {err}");
     let mut stream = TcpStream::connect(("127.0.0.1", port)).map_err(fail)?;
     stream.set_read_timeout(Some(TIMEOUT)).map_err(fail)?;
-    // Chrome only answers when Host is an IP or localhost, and builds its URLs from it
-    write!(
-        stream,
-        "GET /json/list HTTP/1.0\r\nHost: 127.0.0.1:{port}\r\n\r\n"
-    )
-    .map_err(fail)?;
-    let mut response = Vec::new();
-    stream.read_to_end(&mut response).map_err(fail)?;
+    // Chrome only answers when Host is an IP or localhost, and builds its URLs from it.
+    // Chrome 158 drops HTTP/1.0 requests unanswered, so ask with HTTP/1.1.
+    let request =
+        format!("GET /json/list HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n");
+    stream.write_all(request.as_bytes()).map_err(fail)?;
+    let response = read_response(&mut stream).map_err(fail)?;
 
     // With Chrome closed the socket on the phone is gone, so adb hangs up without a reply
     if response.is_empty() {
@@ -52,6 +50,36 @@ pub fn fetch_pages(port: u16) -> Result<Vec<Page>, String> {
         .split_once("\r\n\r\n")
         .ok_or("Chrome sent an unexpected reply.")?;
     parse_pages(body, port)
+}
+
+/// Reads one HTTP reply. Chrome keeps the socket open after answering, so stop at Content-Length.
+fn read_response(stream: &mut impl Read) -> std::io::Result<Vec<u8>> {
+    let mut response = Vec::new();
+    let mut chunk = [0; 8192];
+    loop {
+        let read = stream.read(&mut chunk)?;
+        if read == 0 {
+            return Ok(response);
+        }
+        response.extend_from_slice(&chunk[..read]);
+        if let Some(total) = reply_length(&response)
+            && response.len() >= total
+        {
+            return Ok(response);
+        }
+    }
+}
+
+/// Header length plus Content-Length, once the whole header has arrived.
+fn reply_length(response: &[u8]) -> Option<usize> {
+    let header_end = response.windows(4).position(|w| w == b"\r\n\r\n")? + 4;
+    let header = String::from_utf8_lossy(&response[..header_end]);
+    let body_length = header.lines().find_map(|line| {
+        let (name, value) = line.split_once(':')?;
+        name.eq_ignore_ascii_case("content-length")
+            .then(|| value.trim().parse::<usize>().ok())?
+    })?;
+    Some(header_end + body_length)
 }
 
 fn parse_pages(body: &str, port: u16) -> Result<Vec<Page>, String> {
@@ -88,6 +116,14 @@ fn parse_pages(body: &str, port: u16) -> Result<Vec<Page>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn stops_reading_at_content_length() {
+        let reply = b"HTTP/1.1 200 OK\r\nContent-Length:2\r\n\r\n[]";
+        assert_eq!(reply_length(reply), Some(reply.len()));
+        assert_eq!(reply_length(b"HTTP/1.1 200 OK\r\nContent-Len"), None);
+        assert_eq!(read_response(&mut &reply[..]).unwrap(), reply);
+    }
 
     #[test]
     fn keeps_pages_and_their_devtools_links() {
