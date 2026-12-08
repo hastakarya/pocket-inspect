@@ -11,6 +11,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::adb::{Adb, CONNECT_SERVICE, MdnsService, PAIRING_SERVICE};
+use crate::devices::blocking;
 
 const POLL_INTERVAL: Duration = Duration::from_secs(1);
 // The phone usually offers its connect service at once; this covers a slow Wi-Fi network
@@ -70,14 +71,13 @@ pub async fn pair_manually(
     // Stops a QR session still waiting in the background
     sessions.0.fetch_add(1, Ordering::SeqCst);
 
-    tauri::async_runtime::spawn_blocking(move || {
+    blocking(move || {
         let adb = Adb::locate()?;
         adb.pair(&pair_address, &code)?;
         adb.connect(&connect_address)?;
         Ok(connect_address)
     })
     .await
-    .map_err(|err| format!("Pairing stopped unexpectedly: {err}"))?
 }
 
 fn parse_address(value: &str, label: &str) -> Result<String, String> {

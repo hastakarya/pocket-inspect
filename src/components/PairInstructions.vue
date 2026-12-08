@@ -18,7 +18,7 @@ const emit = defineEmits(['switch'])
       <slot />
     </ol>
     <div class="alternatives">
-      <button type="button" @click="emit('switch')">{{ switchLabel }}</button>
+      <button type="button" class="btn" @click="emit('switch')">{{ switchLabel }}</button>
       <p class="note">Using an iPhone? On a Mac, Safari’s Develop menu already does this.</p>
     </div>
   </section>
@@ -66,26 +66,6 @@ h1 {
   gap: 12px;
   padding-top: 24px;
   border-top: 1px solid var(--border);
-}
-
-button {
-  padding: 8px 14px;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-}
-
-button {
-  cursor: pointer;
-}
-
-button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
 }
 
 .note {

@@ -1,0 +1,58 @@
+<script setup lang="ts">
+import DeviceHeader from '../components/DeviceHeader.vue'
+import DeviceSidebar from '../components/DeviceSidebar.vue'
+import PageList from '../components/PageList.vue'
+import useConnectedView from '../hooks/pages/useConnectedView'
+
+const emit = defineEmits(['pair'])
+const {
+  devices, selected, androidVersion, pages, pagesError, isRefreshing,
+  select, refresh, disconnect, inspect,
+} = useConnectedView(() => emit('pair'))
+</script>
+
+<template>
+  <div class="connected">
+    <DeviceSidebar
+      :devices="devices"
+      :selected-serial="selected?.serial ?? ''"
+      @select="select"
+      @pair="emit('pair')"
+    />
+    <main v-if="selected" class="main">
+      <DeviceHeader :device="selected" :android-version="androidVersion" @disconnect="disconnect" />
+      <PageList
+        :device="selected"
+        :pages="pages"
+        :error="pagesError"
+        :refreshing="isRefreshing"
+        @refresh="refresh"
+        @inspect="inspect"
+      />
+      <p class="hint">Inspect opens DevTools for that page in Chrome on this computer.</p>
+    </main>
+  </div>
+</template>
+
+<style scoped>
+.connected {
+  display: grid;
+  grid-template-columns: 232px 1fr;
+  height: 100%;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  min-width: 0;
+  padding: 22px 28px 24px;
+  overflow-y: auto;
+  background: var(--surface);
+}
+
+.hint {
+  font-size: 12px;
+  color: var(--muted);
+}
+</style>

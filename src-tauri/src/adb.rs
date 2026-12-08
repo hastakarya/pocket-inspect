@@ -5,6 +5,14 @@ use std::process::Command;
 
 pub const PAIRING_SERVICE: &str = "_adb-tls-pairing._tcp";
 pub const CONNECT_SERVICE: &str = "_adb-tls-connect._tcp";
+const CHROME_SOCKET: &str = "localabstract:chrome_devtools_remote";
+
+#[derive(Debug, PartialEq)]
+pub struct DeviceEntry {
+    pub serial: String,
+    pub state: String,
+    pub model: Option<String>,
+}
 
 #[derive(Debug, PartialEq)]
 pub struct MdnsService {
@@ -45,6 +53,32 @@ impl Adb {
         } else {
             Err(output.trim().to_string())
         }
+    }
+
+    pub fn devices(&self) -> Result<Vec<DeviceEntry>, String> {
+        Ok(parse_devices(&self.run(&["devices", "-l"])?))
+    }
+
+    pub fn android_version(&self, serial: &str) -> Result<String, String> {
+        let output = self.run(&["-s", serial, "shell", "getprop", "ro.build.version.release"])?;
+        Ok(output.trim().to_string())
+    }
+
+    pub fn disconnect(&self, serial: &str) -> Result<(), String> {
+        self.run(&["disconnect", serial]).map(|_| ())
+    }
+
+    /// Local port forwarded to Chrome's DevTools socket on the phone, reusing an earlier one
+    /// so DevTools windows that are already open keep working.
+    pub fn devtools_port(&self, serial: &str) -> Result<u16, String> {
+        if let Some(port) = parse_forward_port(&self.run(&["forward", "--list"])?, serial) {
+            return Ok(port);
+        }
+        let output = self.run(&["-s", serial, "forward", "tcp:0", CHROME_SOCKET])?;
+        output
+            .lines()
+            .find_map(|line| line.trim().parse().ok())
+            .ok_or_else(|| format!("adb forward gave no port: {}", output.trim()))
     }
 
     fn run(&self, args: &[&str]) -> Result<String, String> {
@@ -108,6 +142,38 @@ fn parse_mdns_services(output: &str) -> Vec<MdnsService> {
         .collect()
 }
 
+/// Reads `adb devices -l`: `serial  state  product:… model:Redmi_Note_8_Pro …` per device.
+fn parse_devices(output: &str) -> Vec<DeviceEntry> {
+    output
+        .lines()
+        .skip_while(|line| !line.starts_with("List of devices"))
+        .skip(1)
+        .filter_map(|line| {
+            let mut fields = line.split_whitespace();
+            let (serial, state) = (fields.next()?, fields.next()?);
+            let model = fields.find_map(|field| field.strip_prefix("model:"));
+            Some(DeviceEntry {
+                serial: serial.to_string(),
+                state: state.to_string(),
+                model: model.map(|model| model.replace('_', " ")),
+            })
+        })
+        .collect()
+}
+
+/// Reads `adb forward --list`: `serial  tcp:PORT  localabstract:NAME` per forward.
+fn parse_forward_port(output: &str, serial: &str) -> Option<u16> {
+    output.lines().find_map(|line| {
+        let fields: Vec<&str> = line.split_whitespace().collect();
+        match fields.as_slice() {
+            [owner, local, remote] if *owner == serial && *remote == CHROME_SOCKET => {
+                local.strip_prefix("tcp:")?.parse().ok()
+            }
+            _ => None,
+        }
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -138,5 +204,39 @@ mod tests {
     #[test]
     fn empty_list_gives_no_services() {
         assert!(parse_mdns_services("List of discovered mdns services\n").is_empty());
+    }
+
+    #[test]
+    fn parses_devices_after_daemon_noise() {
+        let output = "* daemon started successfully\n\
+            List of devices attached\n\
+            10.0.0.5:42509 device product:begonia model:Redmi_Note_8_Pro transport_id:1\n\
+            R5CT unauthorized usb:1-1 transport_id:2\n";
+
+        assert_eq!(
+            parse_devices(output),
+            vec![
+                DeviceEntry {
+                    serial: "10.0.0.5:42509".into(),
+                    state: "device".into(),
+                    model: Some("Redmi Note 8 Pro".into()),
+                },
+                DeviceEntry {
+                    serial: "R5CT".into(),
+                    state: "unauthorized".into(),
+                    model: None,
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn finds_the_chrome_forward_for_one_device() {
+        let output = "R5CT tcp:5000 localabstract:chrome_devtools_remote\n\
+            10.0.0.5:42509 tcp:6000 localabstract:other\n\
+            10.0.0.5:42509 tcp:60549 localabstract:chrome_devtools_remote\n";
+
+        assert_eq!(parse_forward_port(output, "10.0.0.5:42509"), Some(60549));
+        assert_eq!(parse_forward_port(output, "missing"), None);
     }
 }

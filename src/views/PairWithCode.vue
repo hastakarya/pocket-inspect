@@ -3,12 +3,12 @@ import ManualPairForm from '../components/ManualPairForm.vue'
 import PairInstructions from '../components/PairInstructions.vue'
 import PairStep from '../components/PairStep.vue'
 
-const emit = defineEmits(['switch'])
+const emit = defineEmits(['switch', 'connected'])
 </script>
 
 <template>
   <main class="pair-view">
-    <ManualPairForm />
+    <ManualPairForm @connected="emit('connected')" />
     <PairInstructions
       title="Pair with a code"
       switch-label="Use the QR code instead"

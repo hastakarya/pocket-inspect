@@ -13,7 +13,7 @@ interface IUseManualPairForm {
   submit: () => Promise<void>
 }
 
-const useManualPairForm = (): IUseManualPairForm => {
+const useManualPairForm = (onConnected: () => void): IUseManualPairForm => {
   const connectAddress = ref<string>('')
   const pairAddress = ref<string>('')
   const code = ref<string>('')
@@ -48,6 +48,7 @@ const useManualPairForm = (): IUseManualPairForm => {
         connectAddress: connectAddress.value,
       })
       status.value = { state: 'connected', address }
+      onConnected()
     } catch (error) {
       status.value = { state: 'failed', message: String(error) }
     }

@@ -2,9 +2,10 @@
 import useManualPairForm from '../hooks/components/useManualPairForm'
 import BaseCard from './BaseCard.vue'
 
+const emit = defineEmits(['connected'])
 const {
   connectAddress, pairAddress, code, status, statusText, canSubmit, submit,
-} = useManualPairForm()
+} = useManualPairForm(() => emit('connected'))
 </script>
 
 <template>
@@ -22,7 +23,7 @@ const {
         Pairing code
         <input v-model="code" inputmode="numeric" maxlength="6" placeholder="123456">
       </label>
-      <button type="submit" :disabled="!canSubmit">Pair</button>
+      <button type="submit" class="btn btn-primary" :disabled="!canSubmit">Pair</button>
       <p v-if="statusText" class="status" :data-state="status.state" role="status">
         {{ statusText }}
       </p>
@@ -53,29 +54,6 @@ input {
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 8px;
-}
-
-input:focus-visible,
-button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-
-button {
-  padding: 9px 14px;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--on-accent);
-  background: var(--accent);
-  border: 0;
-  border-radius: 8px;
-  cursor: pointer;
-}
-
-button:disabled {
-  opacity: 0.5;
-  cursor: default;
 }
 
 .status {

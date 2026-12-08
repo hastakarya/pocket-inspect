@@ -19,7 +19,11 @@ const { qrImage } = useQrCard(() => props.payload)
       <img v-if="qrImage" :src="qrImage" alt="QR code for pairing" width="200" height="200">
     </div>
     <p class="status" :data-state="state" role="status">
-      <span v-if="state === 'waiting' || state === 'pairing'" class="spinner" aria-hidden="true" />
+      <span
+        v-if="state === 'waiting' || state === 'pairing'"
+        class="spinner spinning"
+        aria-hidden="true"
+      />
       {{ status }}
     </p>
   </BaseCard>
@@ -63,18 +67,5 @@ const { qrImage } = useQrCard(() => props.payload)
   border: 2px solid var(--accent);
   border-right-color: transparent;
   border-radius: 50%;
-  animation: spin 1s linear infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .spinner {
-    animation: none;
-  }
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 </style>

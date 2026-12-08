@@ -23,7 +23,7 @@ const describe = (status: TPairingStatus): string => {
   }
 }
 
-const usePairDevice = (): IUsePairDevice => {
+const usePairDevice = (onConnected: () => void): IUsePairDevice => {
   const qrPayload = ref<string>('')
   const status = ref<TPairingStatus>({ state: 'waiting' })
   let unlisten: UnlistenFn | undefined
@@ -31,6 +31,7 @@ const usePairDevice = (): IUsePairDevice => {
   onMounted(async () => {
     unlisten = await listen<TPairingStatus>('pairing-status', (event) => {
       status.value = event.payload
+      if (event.payload.state === 'connected') onConnected()
     })
     try {
       qrPayload.value = await invoke<string>('start_pairing')

@@ -5,6 +5,15 @@
   "windows": ["main"],
   "permissions": [
     "core:default",
-    "opener:default"
+    "opener:default",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        { "url": "https://chrome-devtools-frontend.appspot.com/*", "app": "Google Chrome" },
+        { "url": "https://chrome-devtools-frontend.appspot.com/*", "app": "chrome" },
+        { "url": "http://127.0.0.1:*", "app": "Google Chrome" },
+        { "url": "http://127.0.0.1:*", "app": "chrome" }
+      ]
+    }
   ]
 }

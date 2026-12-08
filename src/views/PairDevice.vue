@@ -4,8 +4,8 @@ import PairStep from '../components/PairStep.vue'
 import QrCard from '../components/QrCard.vue'
 import usePairDevice from '../hooks/pages/usePairDevice'
 
-const emit = defineEmits(['switch'])
-const { qrPayload, pairingState, statusText } = usePairDevice()
+const emit = defineEmits(['switch', 'connected'])
+const { qrPayload, pairingState, statusText } = usePairDevice(() => emit('connected'))
 </script>
 
 <template>
