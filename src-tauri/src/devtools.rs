@@ -30,7 +30,8 @@ struct Target {
     devtools_frontend_url: Option<String>,
 }
 
-pub fn fetch_pages(port: u16) -> Result<Vec<Page>, String> {
+/// Pages behind the adb forward on `port`, with DevTools links routed through `proxy`.
+pub fn fetch_pages(port: u16, proxy: u16) -> Result<Vec<Page>, String> {
     let fail = |err: std::io::Error| format!("Could not read pages from Chrome: {err}");
     let mut stream = TcpStream::connect(("127.0.0.1", port)).map_err(fail)?;
     stream.set_read_timeout(Some(TIMEOUT)).map_err(fail)?;
@@ -49,7 +50,7 @@ pub fn fetch_pages(port: u16) -> Result<Vec<Page>, String> {
     let (_, body) = response
         .split_once("\r\n\r\n")
         .ok_or("Chrome sent an unexpected reply.")?;
-    parse_pages(body, port)
+    parse_pages(body, port, proxy)
 }
 
 /// Reads one HTTP reply. Chrome keeps the socket open after answering, so stop at Content-Length.
@@ -82,10 +83,11 @@ fn reply_length(response: &[u8]) -> Option<usize> {
     Some(header_end + body_length)
 }
 
-fn parse_pages(body: &str, port: u16) -> Result<Vec<Page>, String> {
+fn parse_pages(body: &str, port: u16, proxy: u16) -> Result<Vec<Page>, String> {
     let targets: Vec<Target> = serde_json::from_str(body)
         .map_err(|err| format!("Chrome sent an unexpected page list: {err}"))?;
-    let local = format!("http://127.0.0.1:{port}/");
+    let upstream = format!("127.0.0.1:{port}");
+    let local = format!("http://{upstream}/");
 
     Ok(targets
         .into_iter()
@@ -101,7 +103,9 @@ fn parse_pages(body: &str, port: u16) -> Result<Vec<Page>, String> {
                     }
                 })
                 // Only ever hand Chrome's own DevTools pages to the browser
-                .filter(|url| url.starts_with(HOSTED_FRONTEND) || url.starts_with(&local)),
+                .filter(|url| url.starts_with(HOSTED_FRONTEND) || url.starts_with(&local))
+                // Chrome refuses the frontend's origin, so connect through the proxy that drops it
+                .map(|url| url.replace(&upstream, &format!("127.0.0.1:{proxy}"))),
             title: if target.title.is_empty() {
                 target.url.clone()
             } else {
@@ -138,20 +142,16 @@ mod tests {
              "devtoolsFrontendUrl": "https://evil.test/inspector.html"}
         ]"#;
 
-        let pages = parse_pages(body, 9000).unwrap();
+        let pages = parse_pages(body, 9000, 9100).unwrap();
 
         assert_eq!(pages.len(), 4);
-        assert!(
-            pages[0]
-                .devtools_url
-                .as_deref()
-                .unwrap()
-                .starts_with(HOSTED_FRONTEND)
-        );
+        let hosted = pages[0].devtools_url.as_deref().unwrap();
+        assert!(hosted.starts_with(HOSTED_FRONTEND));
+        assert!(hosted.ends_with("?ws=127.0.0.1:9100/devtools/page/1"));
         assert_eq!(pages[1].title, "chrome://newtab/");
         assert_eq!(
             pages[1].devtools_url.as_deref(),
-            Some("http://127.0.0.1:9000/devtools/inspector.html?ws=127.0.0.1:9000/devtools/page/2")
+            Some("http://127.0.0.1:9100/devtools/inspector.html?ws=127.0.0.1:9100/devtools/page/2")
         );
         assert_eq!(pages[2].devtools_url, None);
         assert_eq!(pages[3].devtools_url, None);

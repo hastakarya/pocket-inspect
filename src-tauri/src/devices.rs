@@ -1,9 +1,11 @@
 //! Commands for the Connected screen: devices, their Chrome pages, and disconnecting.
 
 use serde::Serialize;
+use tauri::State;
 
 use crate::adb::Adb;
 use crate::devtools::{self, Page};
+use crate::proxy::DevtoolsProxies;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -47,8 +49,13 @@ pub async fn android_version(serial: String) -> Result<String, String> {
 }
 
 #[tauri::command]
-pub async fn list_pages(serial: String) -> Result<Vec<Page>, String> {
-    blocking(move || devtools::fetch_pages(Adb::locate()?.devtools_port(&serial)?)).await
+pub async fn list_pages(
+    serial: String,
+    proxies: State<'_, DevtoolsProxies>,
+) -> Result<Vec<Page>, String> {
+    let port = blocking(move || Adb::locate()?.devtools_port(&serial)).await?;
+    let proxy = proxies.port_for(port)?;
+    blocking(move || devtools::fetch_pages(port, proxy)).await
 }
 
 #[tauri::command]
