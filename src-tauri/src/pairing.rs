@@ -25,8 +25,16 @@ pub struct PairingSessions(AtomicU64);
 #[serde(tag = "state", rename_all = "camelCase")]
 pub enum PairingStatus {
     Pairing,
-    Connected { address: String },
-    Failed { message: String },
+    Connected {
+        address: String,
+    },
+    /// Paired, but the phone never offered its connect port, so the user has to type it.
+    Paired {
+        host: String,
+    },
+    Failed {
+        message: String,
+    },
 }
 
 /// Starts a new pairing session and returns the QR payload for Android's
@@ -45,7 +53,7 @@ pub fn start_pairing(
     thread::spawn(move || {
         let status = match pair_when_scanned(&app, session, &adb, &name, &password) {
             Ok(None) => return,
-            Ok(Some(address)) => PairingStatus::Connected { address },
+            Ok(Some(status)) => status,
             Err(message) => PairingStatus::Failed { message },
         };
         emit(&app, session, status);
@@ -103,7 +111,7 @@ fn pair_when_scanned(
     adb: &Adb,
     name: &str,
     password: &str,
-) -> Result<Option<String>, String> {
+) -> Result<Option<PairingStatus>, String> {
     let pairing = loop {
         if !is_current(app, session) {
             return Ok(None);
@@ -125,16 +133,17 @@ fn pair_when_scanned(
             host(&service.address) == phone
         }) {
             adb.connect(&found.address)?;
-            return Ok(Some(found.address));
+            return Ok(Some(PairingStatus::Connected {
+                address: found.address,
+            }));
         }
         thread::sleep(POLL_INTERVAL);
     }
-    // Some phones never announce their connect service to adb's mDNS, but pairing still stuck
-    Err(
-        "Paired, but the phone didn't show up to connect. Choose Pair with a code instead, \
-         type the IP address & Port from its Wireless debugging screen, and press Connect."
-            .into(),
-    )
+    // Some phones (Xiaomi on Android 16) never announce their connect service, but pairing
+    // still stuck, so only the port is missing
+    Ok(Some(PairingStatus::Paired {
+        host: phone.to_string(),
+    }))
 }
 
 fn find(

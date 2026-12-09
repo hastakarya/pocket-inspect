@@ -14,11 +14,17 @@ interface IUseManualPairForm {
   submit: () => Promise<void>
 }
 
-const useManualPairForm = (onConnected: () => void): IUseManualPairForm => {
-  const connectAddress = ref<string>('')
+const useManualPairForm = (
+  onConnected: () => void,
+  connectHost: string,
+): IUseManualPairForm => {
+  // After QR pairing only the port is missing, so start from the phone's IP
+  const connectAddress = ref<string>(connectHost ? `${connectHost}:` : '')
   const pairAddress = ref<string>('')
   const code = ref<string>('')
-  const status = ref<TPairingStatus>({ state: 'waiting' })
+  const status = ref<TPairingStatus>(
+    connectHost ? { state: 'paired', host: connectHost } : { state: 'waiting' },
+  )
 
   // A phone paired before only needs connecting, so the pairing fields stay empty
   const isConnectOnly = computed<boolean>(() =>
@@ -40,6 +46,9 @@ const useManualPairForm = (onConnected: () => void): IUseManualPairForm => {
         return isConnectOnly.value ? 'Connecting…' : 'Pairing…'
       case 'connected':
         return `Connected to ${status.value.address}`
+      case 'paired':
+        return 'Paired. Add the Port from the phone’s Wireless debugging screen, '
+          + 'then press Connect.'
       case 'failed':
         return status.value.message
     }

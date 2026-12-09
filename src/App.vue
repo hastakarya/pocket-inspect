@@ -4,13 +4,19 @@ import ConnectedView from './views/ConnectedView.vue'
 import PairDevice from './views/PairDevice.vue'
 import PairWithCode from './views/PairWithCode.vue'
 
-const { view } = useAppView()
+const { view, connectHost, showCodeView } = useAppView()
 </script>
 
 <template>
-  <PairDevice v-if="view === 'qr'" @switch="view = 'code'" @connected="view = 'connected'" />
+  <PairDevice
+    v-if="view === 'qr'"
+    @switch="showCodeView()"
+    @paired="showCodeView"
+    @connected="view = 'connected'"
+  />
   <PairWithCode
     v-else-if="view === 'code'"
+    :connect-host="connectHost"
     @switch="view = 'qr'"
     @connected="view = 'connected'"
   />

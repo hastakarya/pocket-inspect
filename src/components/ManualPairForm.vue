@@ -2,10 +2,15 @@
 import useManualPairForm from '../hooks/components/useManualPairForm'
 import BaseCard from './BaseCard.vue'
 
+interface IManualPairFormProps {
+  connectHost: string
+}
+
+const props = defineProps<IManualPairFormProps>()
 const emit = defineEmits(['connected'])
 const {
   connectAddress, pairAddress, code, status, statusText, submitLabel, canSubmit, submit,
-} = useManualPairForm(() => emit('connected'))
+} = useManualPairForm(() => emit('connected'), props.connectHost)
 </script>
 
 <template>
