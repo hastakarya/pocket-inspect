@@ -26,7 +26,8 @@ const emit = defineEmits(['switch', 'connected'])
         Type the IP address & port it shows as the pairing address, then the 6-digit code.
       </PairStep>
       <PairStep title="Press Pair">
-        The app pairs, then connects. You pair once per computer.
+        The app pairs, then connects. Paired before? Leave the pairing fields empty and
+        press Connect.
       </PairStep>
     </PairInstructions>
   </main>

@@ -56,6 +56,7 @@ pub fn start_pairing(
 
 /// Pairs with the address and code from the phone's "Pair device with pairing code", then
 /// connects to the "IP address & Port" from its Wireless debugging screen. Returns that address.
+/// With no pairing address and code it only connects, for a phone paired before.
 #[tauri::command]
 pub async fn pair_manually(
     sessions: State<'_, PairingSessions>,
@@ -63,17 +64,24 @@ pub async fn pair_manually(
     code: String,
     connect_address: String,
 ) -> Result<String, String> {
-    let pair_address = parse_address(&pair_address, "pairing address")?;
     let connect_address = parse_address(&connect_address, "connect address")?;
-    if code.len() != 6 || !code.bytes().all(|byte| byte.is_ascii_digit()) {
-        return Err("The pairing code is 6 digits.".into());
-    }
+    // A phone that already paired with this computer only needs connecting
+    let pairing = if pair_address.trim().is_empty() && code.is_empty() {
+        None
+    } else {
+        if code.len() != 6 || !code.bytes().all(|byte| byte.is_ascii_digit()) {
+            return Err("The pairing code is 6 digits.".into());
+        }
+        Some((parse_address(&pair_address, "pairing address")?, code))
+    };
     // Stops a QR session still waiting in the background
     sessions.0.fetch_add(1, Ordering::SeqCst);
 
     blocking(move || {
         let adb = Adb::locate()?;
-        adb.pair(&pair_address, &code)?;
+        if let Some((pair_address, code)) = pairing {
+            adb.pair(&pair_address, &code)?;
+        }
         adb.connect(&connect_address)?;
         Ok(connect_address)
     })

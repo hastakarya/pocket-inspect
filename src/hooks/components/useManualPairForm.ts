@@ -9,6 +9,7 @@ interface IUseManualPairForm {
   code: Ref<string>
   status: Ref<TPairingStatus>
   statusText: ComputedRef<string>
+  submitLabel: ComputedRef<string>
   canSubmit: ComputedRef<boolean>
   submit: () => Promise<void>
 }
@@ -19,11 +20,16 @@ const useManualPairForm = (onConnected: () => void): IUseManualPairForm => {
   const code = ref<string>('')
   const status = ref<TPairingStatus>({ state: 'waiting' })
 
+  // A phone paired before only needs connecting, so the pairing fields stay empty
+  const isConnectOnly = computed<boolean>(() =>
+    pairAddress.value.trim() === '' && code.value === '',
+  )
+  const submitLabel = computed<string>(() => (isConnectOnly.value ? 'Connect' : 'Pair'))
+
   const canSubmit = computed<boolean>(() =>
     status.value.state !== 'pairing'
     && connectAddress.value.trim() !== ''
-    && pairAddress.value.trim() !== ''
-    && /^\d{6}$/.test(code.value),
+    && (isConnectOnly.value || (pairAddress.value.trim() !== '' && /^\d{6}$/.test(code.value))),
   )
 
   const statusText = computed<string>(() => {
@@ -31,7 +37,7 @@ const useManualPairForm = (onConnected: () => void): IUseManualPairForm => {
       case 'waiting':
         return ''
       case 'pairing':
-        return 'Pairing…'
+        return isConnectOnly.value ? 'Connecting…' : 'Pairing…'
       case 'connected':
         return `Connected to ${status.value.address}`
       case 'failed':
@@ -54,7 +60,9 @@ const useManualPairForm = (onConnected: () => void): IUseManualPairForm => {
     }
   }
 
-  return { connectAddress, pairAddress, code, status, statusText, canSubmit, submit }
+  return {
+    connectAddress, pairAddress, code, status, statusText, submitLabel, canSubmit, submit,
+  }
 }
 
 export default useManualPairForm
