@@ -129,8 +129,10 @@ fn pair_when_scanned(
         }
         thread::sleep(POLL_INTERVAL);
     }
+    // Some phones never announce their connect service to adb's mDNS, but pairing still stuck
     Err(
-        "Paired, but the phone isn't offering a connection. Check Wireless debugging is still on."
+        "Paired, but the phone didn't show up to connect. Choose Pair with a code instead, \
+         type the IP address & Port from its Wireless debugging screen, and press Connect."
             .into(),
     )
 }
