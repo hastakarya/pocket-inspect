@@ -60,7 +60,16 @@ impl Adb {
     }
 
     pub fn android_version(&self, serial: &str) -> Result<String, String> {
-        let output = self.run(&["-s", serial, "shell", "getprop", "ro.build.version.release"])?;
+        self.getprop(serial, "ro.build.version.release")
+    }
+
+    /// The phone's own serial, the same whichever way adb reaches it.
+    pub fn hardware_serial(&self, serial: &str) -> Result<String, String> {
+        self.getprop(serial, "ro.serialno")
+    }
+
+    fn getprop(&self, serial: &str, property: &str) -> Result<String, String> {
+        let output = self.run(&["-s", serial, "shell", "getprop", property])?;
         Ok(output.trim().to_string())
     }
 
