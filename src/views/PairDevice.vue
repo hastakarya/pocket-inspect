@@ -1,10 +1,16 @@
 <script setup lang="ts">
+import BackButton from '../components/BackButton.vue'
 import PairInstructions from '../components/PairInstructions.vue'
 import PairStep from '../components/PairStep.vue'
 import QrCard from '../components/QrCard.vue'
 import usePairDevice from '../hooks/pages/usePairDevice'
 
-const emit = defineEmits(['switch', 'connected', 'paired'])
+interface IPairDeviceProps {
+  canGoBack: boolean
+}
+
+defineProps<IPairDeviceProps>()
+const emit = defineEmits(['switch', 'connected', 'paired', 'back'])
 const { qrPayload, pairingState, statusText } = usePairDevice(
   () => emit('connected'),
   (host) => emit('paired', host),
@@ -13,6 +19,7 @@ const { qrPayload, pairingState, statusText } = usePairDevice(
 
 <template>
   <main class="pair-view">
+    <BackButton v-if="canGoBack" @back="emit('back')" />
     <QrCard :payload="qrPayload" :state="pairingState" :status="statusText" />
     <PairInstructions
       title="Pair an Android phone"

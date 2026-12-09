@@ -4,11 +4,11 @@ import DeviceSidebar from '../components/DeviceSidebar.vue'
 import PageList from '../components/PageList.vue'
 import useConnectedView from '../hooks/pages/useConnectedView'
 
-const emit = defineEmits(['pair'])
+const emit = defineEmits(['pair', 'empty'])
 const {
   devices, selected, androidVersion, pages, pagesError, isRefreshing,
   select, refresh, disconnect, inspect,
-} = useConnectedView(() => emit('pair'))
+} = useConnectedView(() => emit('empty'))
 </script>
 
 <template>

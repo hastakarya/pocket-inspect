@@ -1,18 +1,21 @@
 <script setup lang="ts">
+import BackButton from '../components/BackButton.vue'
 import ManualPairForm from '../components/ManualPairForm.vue'
 import PairInstructions from '../components/PairInstructions.vue'
 import PairStep from '../components/PairStep.vue'
 
 interface IPairWithCodeProps {
   connectHost: string
+  canGoBack: boolean
 }
 
 defineProps<IPairWithCodeProps>()
-const emit = defineEmits(['switch', 'connected'])
+const emit = defineEmits(['switch', 'connected', 'back'])
 </script>
 
 <template>
   <main class="pair-view">
+    <BackButton v-if="canGoBack" @back="emit('back')" />
     <ManualPairForm :connect-host="connectHost" @connected="emit('connected')" />
     <PairInstructions
       title="Pair with a code"
