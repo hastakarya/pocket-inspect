@@ -69,6 +69,34 @@ pnpm tauri build --bundles app
 On macOS this writes `src-tauri/target/release/bundle/macos/Pocket Inspect.app`. The build is
 signed only for the Mac it was built on, so another Mac blocks it as an unidentified app.
 
+### Releasing installers
+
+`.github/workflows/release.yml` builds the installers on GitHub's macOS, Windows and Ubuntu
+machines and attaches them to a draft GitHub Release:
+
+| OS | Installers |
+|---|---|
+| macOS | `.dmg` for Apple Silicon and for Intel |
+| Windows | `.exe` setup and `.msi` |
+| Linux | `.AppImage`, `.deb` and `.rpm` (x86-64) |
+
+To release:
+
+1. Set the new version in `package.json`, `src-tauri/tauri.conf.json` and
+   `src-tauri/Cargo.toml`, and commit.
+2. Tag that commit with the same version and push the tag:
+
+   ```bash
+   git tag v0.1.0 && git push origin v0.1.0
+   ```
+
+3. When the workflow finishes, open the draft on the repo's Releases page, check it and publish.
+
+The installers are not signed yet. macOS blocks the app until the user right-clicks it and
+chooses Open, and Windows SmartScreen asks the user to choose More info → Run anyway. Signing
+needs an Apple Developer ID with notarization, and a Windows code-signing certificate, stored as
+GitHub secrets for the workflow.
+
 ## Project layout
 
 | Path | What's there |

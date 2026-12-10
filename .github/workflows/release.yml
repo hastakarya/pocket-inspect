@@ -1,0 +1,71 @@
+# Builds the installers on macOS, Windows and Linux and attaches them to a draft GitHub Release.
+# Start it by pushing a tag that matches the app version, e.g. `git tag v0.1.0 && git push --tags`,
+# or by hand from the Actions tab. Each OS builds on its own runner: Tauri can't cross-compile.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+jobs:
+  build:
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-latest
+            args: --target aarch64-apple-darwin
+          - platform: macos-latest
+            args: --target x86_64-apple-darwin
+          # The oldest supported Ubuntu, so the AppImage runs on older Linux systems too
+          - platform: ubuntu-22.04
+            args: ''
+          - platform: windows-latest
+            args: ''
+
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Linux build libraries
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf xdg-utils
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - run: pnpm install --frozen-lockfile
+
+      # beforeBuildCommand downloads this OS's adb and scrcpy before building
+      - uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__
+          releaseName: Pocket Inspect v__VERSION__
+          releaseBody: >-
+            Download the installer for your computer below: .dmg for macOS (aarch64 for Apple
+            Silicon, x64 for Intel), .exe or .msi for Windows, .AppImage, .deb or .rpm for Linux.
+            The builds are not signed yet, so macOS and Windows warn before the first launch.
+          releaseDraft: true
+          prerelease: false
+          args: ${{ matrix.args }}
