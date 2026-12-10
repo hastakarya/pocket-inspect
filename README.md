@@ -5,6 +5,8 @@ phone once, pick a page, and Chrome DevTools opens for it on your computer.
 
 Built with Tauri 2, Rust and Vue 3. Runs on macOS and Windows; Linux builds are set up but untested.
 
+![Pocket Inspect showing a connected phone's open pages: two Chrome tabs, one marked Active, and a page inside an app's WebView](docs/screenshots/connected.png)
+
 ## What it does
 
 - **Pairs over Wi-Fi.** Scan a QR code from the phone's Wireless debugging screen, or type the
@@ -20,6 +22,23 @@ Built with Tauri 2, Rust and Vue 3. Runs on macOS and Windows; Linux builds are 
   Inspector and Wi-Fi debugging, then sends you to Safari's Develop menu, where Safari's Web
   Inspector does the debugging. The app spots an iPhone on a cable and whether it trusts the Mac;
   it can't check the other steps. Not yet tested with a real iPhone.
+
+## Screens
+
+The screens below come from the design file and show sample data.
+
+**Pairing a phone.** Scan the QR code from the phone's Wireless debugging screen.
+
+![The pair screen with a QR code and three steps for pairing an Android phone](docs/screenshots/pair.png)
+
+**Mirror screen next to DevTools.** The mirror shows the whole phone screen; the element picked in
+DevTools is highlighted there.
+
+![The phone's mirrored screen beside a DevTools window with an element selected](docs/screenshots/mirror.png)
+
+**iPhone setup on a Mac.** The app ticks off step 1 once the iPhone trusts the Mac.
+
+![The iPhone setup screen with step 1 done and the iPhone found](docs/screenshots/iphone-setup.png)
 
 ## Requirements
 
