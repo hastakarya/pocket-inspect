@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "identifier": "com.hastakarya.wirelessdebug",
   "build": {
-    "beforeDevCommand": "pnpm dev",
+    "beforeDevCommand": "pnpm adb && pnpm dev",
     "devUrl": "http://localhost:1420",
-    "beforeBuildCommand": "pnpm build",
+    "beforeBuildCommand": "pnpm adb && pnpm build",
     "frontendDist": "../dist"
   },
   "app": {
@@ -24,6 +24,7 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "externalBin": ["binaries/adb"],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

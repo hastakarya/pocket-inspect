@@ -127,6 +127,13 @@ fn find() -> Option<PathBuf> {
     if let Some(path) = std::env::var_os("PATH") {
         candidates.extend(std::env::split_paths(&path));
     }
+    // The adb bundled beside the app comes last: one already installed may be running its server
+    // on port 5037, and two adb versions keep killing each other's server
+    candidates.extend(
+        std::env::current_exe()
+            .ok()
+            .and_then(|app| app.parent().map(PathBuf::from)),
+    );
 
     candidates
         .into_iter()
