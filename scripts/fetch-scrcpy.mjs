@@ -34,6 +34,14 @@ const ARCHIVES = {
       triple: 'x86_64-pc-windows-msvc',
     },
   ],
+  // shortcut: x86-64 only, like fetch-adb.mjs; scrcpy publishes no ARM Linux build
+  linux: [
+    {
+      file: `scrcpy-linux-x86_64-${VERSION}.tar.gz`,
+      sha256: '9f969d30cc574816077edecda65719c1c70b0aee1df1ba5fa00779ac07b8fd6e',
+      triple: 'x86_64-unknown-linux-gnu',
+    },
+  ],
 }
 
 // scrcpy.exe loads these from its own folder; tauri.windows.conf.json ships them
@@ -48,7 +56,6 @@ const WINDOWS_DLLS = [
 
 const archives = ARCHIVES[process.platform]
 if (!archives) {
-  // shortcut: no Linux build yet, so Mirror screen reports scrcpy missing there
   console.log(`No scrcpy download for ${process.platform}; Mirror screen won't work`)
   process.exit(0)
 }
