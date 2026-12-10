@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BackButton from '../components/BackButton.vue'
+import IphoneOption from '../components/IphoneOption.vue'
 import ManualPairForm from '../components/ManualPairForm.vue'
 import PairInstructions from '../components/PairInstructions.vue'
 import PairStep from '../components/PairStep.vue'
@@ -10,7 +11,7 @@ interface IPairWithCodeProps {
 }
 
 defineProps<IPairWithCodeProps>()
-const emit = defineEmits(['switch', 'connected', 'back'])
+const emit = defineEmits(['switch', 'iphone', 'connected', 'back'])
 </script>
 
 <template>
@@ -19,8 +20,6 @@ const emit = defineEmits(['switch', 'connected', 'back'])
     <ManualPairForm :connect-host="connectHost" @connected="emit('connected')" />
     <PairInstructions
       title="Pair with a code"
-      switch-label="Use the QR code instead"
-      @switch="emit('switch')"
     >
       <template #subtitle>
         Use this when the QR code keeps loading, like on office Wi-Fi where devices can’t
@@ -37,6 +36,10 @@ const emit = defineEmits(['switch', 'connected', 'back'])
         The app pairs, then connects. Paired before? Leave the pairing fields empty and
         press Connect.
       </PairStep>
+      <template #actions>
+        <button type="button" class="btn" @click="emit('switch')">Use the QR code instead</button>
+        <IphoneOption @iphone="emit('iphone')" />
+      </template>
     </PairInstructions>
   </main>
 </template>

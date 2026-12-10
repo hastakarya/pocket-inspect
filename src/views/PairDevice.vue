@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BackButton from '../components/BackButton.vue'
+import IphoneOption from '../components/IphoneOption.vue'
 import PairInstructions from '../components/PairInstructions.vue'
 import PairStep from '../components/PairStep.vue'
 import QrCard from '../components/QrCard.vue'
@@ -10,7 +11,7 @@ interface IPairDeviceProps {
 }
 
 defineProps<IPairDeviceProps>()
-const emit = defineEmits(['switch', 'connected', 'paired', 'back'])
+const emit = defineEmits(['switch', 'iphone', 'connected', 'paired', 'back'])
 const { qrPayload, pairingState, statusText } = usePairDevice(
   () => emit('connected'),
   (host) => emit('paired', host),
@@ -23,8 +24,6 @@ const { qrPayload, pairingState, statusText } = usePairDevice(
     <QrCard :payload="qrPayload" :state="pairingState" :status="statusText" />
     <PairInstructions
       title="Pair an Android phone"
-      switch-label="Pair with a code instead"
-      @switch="emit('switch')"
     >
       <template #subtitle>
         Android 11 or later. Your phone and this computer need to be on the same Wi-Fi network.
@@ -39,6 +38,10 @@ const { qrPayload, pairingState, statusText } = usePairDevice(
       <PairStep title="Scan the code on the left">
         The phone connects by itself. You pair once per computer.
       </PairStep>
+      <template #actions>
+        <button type="button" class="btn" @click="emit('switch')">Pair with a code instead</button>
+        <IphoneOption @iphone="emit('iphone')" />
+      </template>
     </PairInstructions>
   </main>
 </template>

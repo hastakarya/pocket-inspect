@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import useBackButton from '../hooks/components/useBackButton'
 
+interface IBackButtonProps {
+  label?: string
+}
+
+defineProps<IBackButtonProps>()
 const emit = defineEmits(['back'])
 useBackButton(() => emit('back'))
 </script>
@@ -10,7 +15,7 @@ useBackButton(() => emit('back'))
     <svg width="6" height="10" viewBox="0 0 6 10" aria-hidden="true">
       <path d="M5 1 1 5l4 4" />
     </svg>
-    Back to devices
+    {{ label ?? 'Back to devices' }}
   </button>
 </template>
 

@@ -44,6 +44,21 @@ input:focus-visible {
   font: 11.5px Menlo, monospace;
 }
 
+.note {
+  flex-basis: 100%;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.spinner {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--accent);
+  border-right-color: transparent;
+  border-radius: 50%;
+}
+
 .spinning {
   animation: spin 1s linear infinite;
 }

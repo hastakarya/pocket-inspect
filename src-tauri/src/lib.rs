@@ -1,6 +1,7 @@
 mod adb;
 mod devices;
 mod devtools;
+mod iphone;
 mod mirror;
 mod pairing;
 mod proxy;
@@ -22,6 +23,8 @@ pub fn run() {
             devices::android_version,
             devices::list_pages,
             devices::disconnect_device,
+            iphone::iphone_status,
+            iphone::open_mac_app,
             mirror::start_mirror,
             mirror::stop_mirror
         ])

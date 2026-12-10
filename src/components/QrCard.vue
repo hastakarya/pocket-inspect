@@ -59,13 +59,4 @@ const { qrImage } = useQrCard(() => props.payload)
 .status[data-state='failed'] {
   color: var(--danger);
 }
-
-.spinner {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  border: 2px solid var(--accent);
-  border-right-color: transparent;
-  border-radius: 50%;
-}
 </style>

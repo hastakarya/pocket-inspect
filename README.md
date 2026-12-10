@@ -16,6 +16,10 @@ Built with Tauri 2, Rust and Vue 3. Runs on macOS and Windows; Linux builds are 
 - **Mirrors the phone's screen.** **Mirror screen** opens the phone's whole screen in its own
   window with [scrcpy](https://github.com/Genymobile/scrcpy). Click and type there to use the phone.
 - **Handles several phones.** Every connected phone shows in the sidebar.
+- **Guides iPhone setup (macOS only).** **Set up an iPhone** walks through trusting the Mac, Web
+  Inspector and Wi-Fi debugging, then sends you to Safari's Develop menu, where Safari's Web
+  Inspector does the debugging. The app spots an iPhone on a cable and whether it trusts the Mac;
+  it can't check the other steps. Not yet tested with a real iPhone.
 
 ## Requirements
 
@@ -24,6 +28,8 @@ Built with Tauri 2, Rust and Vue 3. Runs on macOS and Windows; Linux builds are 
 - Google Chrome on the computer, for DevTools.
 - Pages inside apps show up only if the app allows WebView debugging
   (`WebView.setWebContentsDebuggingEnabled(true)`).
+- For an iPhone: a Mac with Safari, and iOS 16.4 or later for pages inside apps, which must set
+  `isInspectable = true` on their web views.
 
 adb and scrcpy come with the app, so neither needs installing. If adb is already installed, the
 app uses that one, so two adb versions don't fight over the same port.
@@ -67,10 +73,10 @@ signed only for the Mac it was built on, so another Mac blocks it as an unidenti
 
 | Path | What's there |
 |---|---|
-| `src/views/` | One Vue file per screen: pairing, connected phone, settings |
+| `src/views/` | One Vue file per screen: pairing, connected phone, iPhone setup, settings |
 | `src/components/` | The pieces those screens are made of |
 | `src/hooks/` | Composables that hold each screen's and component's logic |
-| `src-tauri/src/` | Rust: adb, pairing, page lists, DevTools proxies, screen mirroring |
+| `src-tauri/src/` | Rust: adb, pairing, page lists, DevTools proxies, screen mirroring, iPhone detection |
 | `scripts/` | Downloading adb and scrcpy, and writing the open-source licenses list |
 | `design/pocket-inspect-ui.figcraft` | The UI design, macOS and Windows, opened with FigCraft |
 

@@ -1,11 +1,9 @@
 <script setup lang="ts">
 interface IPairInstructionsProps {
   title: string
-  switchLabel: string
 }
 
 defineProps<IPairInstructionsProps>()
-const emit = defineEmits(['switch'])
 </script>
 
 <template>
@@ -18,8 +16,7 @@ const emit = defineEmits(['switch'])
       <slot />
     </ol>
     <div class="alternatives">
-      <button type="button" class="btn" @click="emit('switch')">{{ switchLabel }}</button>
-      <p class="note">Using an iPhone? On a Mac, Safari’s Develop menu already does this.</p>
+      <slot name="actions" />
     </div>
   </section>
 </template>
@@ -61,15 +58,10 @@ h1 {
 
 .alternatives {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 8px;
   padding-top: 24px;
   border-top: 1px solid var(--border);
-}
-
-.note {
-  font-size: 12px;
-  color: var(--muted);
 }
 </style>
