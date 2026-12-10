@@ -11,7 +11,7 @@ use crate::adb::CHROME_SOCKET;
 
 const TIMEOUT: Duration = Duration::from_secs(3);
 const HOSTED_FRONTEND: &str = "https://chrome-devtools-frontend.appspot.com/";
-const WEBVIEW_SOCKET: &str = "webview_devtools_remote_";
+pub const WEBVIEW_SOCKET: &str = "webview_devtools_remote_";
 
 /// The pages of one app on the phone: Chrome, or an app showing pages in a WebView.
 #[derive(Debug, PartialEq, Serialize)]

@@ -1,11 +1,14 @@
 //! Commands for the Connected screen: devices, their pages in Chrome and in app WebViews,
 //! and disconnecting.
 
+use std::collections::HashSet;
+use std::sync::Mutex;
+
 use serde::Serialize;
 use tauri::State;
 
-use crate::adb::{Adb, DeviceEntry};
-use crate::devtools::{self, PageGroup};
+use crate::adb::{Adb, CHROME_SOCKET, DeviceEntry};
+use crate::devtools::{self, PageGroup, WEBVIEW_SOCKET};
 use crate::proxy::DevtoolsProxies;
 
 const MDNS_SUFFIX: &str = "._adb-tls-connect._tcp";
@@ -58,33 +61,62 @@ pub async fn android_version(serial: String) -> Result<String, String> {
     blocking(move || Adb::locate()?.android_version(&serial)).await
 }
 
+/// Sockets named like DevTools that gave no page list, such as an app's JavaScript engine or a
+/// Stetho inspector. Some never answer, so asking them again would slow every refresh.
+#[derive(Default)]
+pub struct SkippedSockets(Mutex<HashSet<String>>);
+
+/// Chrome's and WebView sockets always serve pages, so a failure there is passing, not a reason
+/// to stop asking.
+fn serves_pages(socket: &str) -> bool {
+    socket == CHROME_SOCKET || socket.starts_with(WEBVIEW_SOCKET)
+}
+
 #[tauri::command]
 pub async fn list_pages(
     serial: String,
     proxies: State<'_, DevtoolsProxies>,
+    skipped: State<'_, SkippedSockets>,
 ) -> Result<Vec<PageGroup>, String> {
+    let lock_failed = |_| "The page list is unavailable.".to_string();
+    let skip = skipped.0.lock().map_err(lock_failed)?.clone();
     let (ports, foreground) = blocking(move || {
         let adb = Adb::locate()?;
-        let sockets = adb.devtools_sockets(&serial)?;
+        let mut sockets = adb.devtools_sockets(&serial)?;
+        sockets.retain(|socket| !skip.contains(socket));
         // Without it no page is marked active, which beats hiding the list
         let foreground = adb.foreground_app(&serial).ok().flatten();
         Ok((adb.devtools_ports(&serial, &sockets)?, foreground))
     })
     .await?;
-    let mut groups = Vec::new();
-    let mut first_error = None;
+
+    // Every socket is asked at once, so a slow one doesn't hold up the rest
+    let mut jobs = Vec::new();
     for (socket, port) in ports {
         // shortcut: proxies for WebView sockets that have closed keep listening until the app
         // quits; clean them up if long sessions show many of them
         let proxy = proxies.port_for(port)?;
         let foreground = foreground.clone();
-        let fetch = move || devtools::fetch_group(&socket, port, proxy, foreground.as_deref());
-        match blocking(fetch).await {
+        let name = socket.clone();
+        let fetch = move || devtools::fetch_group(&name, port, proxy, foreground.as_deref());
+        jobs.push((socket, tauri::async_runtime::spawn(blocking(fetch))));
+    }
+
+    let mut groups = Vec::new();
+    let mut first_error = None;
+    for (socket, job) in jobs {
+        let result = job
+            .await
+            .map_err(|err| format!("Stopped unexpectedly: {err}"))?;
+        match result {
             Ok(group) if !group.pages.is_empty() => groups.push(group),
             Ok(_) => {}
             // One app closing between the listing and the read shouldn't hide the others
-            Err(err) => {
+            Err(err) if serves_pages(&socket) => {
                 first_error.get_or_insert(err);
+            }
+            Err(_) => {
+                skipped.0.lock().map_err(lock_failed)?.insert(socket);
             }
         }
     }

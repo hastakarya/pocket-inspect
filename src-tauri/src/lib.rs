@@ -10,6 +10,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .manage(pairing::PairingSessions::default())
         .manage(proxy::DevtoolsProxies::default())
+        .manage(devices::SkippedSockets::default())
         .invoke_handler(tauri::generate_handler![
             pairing::start_pairing,
             pairing::pair_manually,
