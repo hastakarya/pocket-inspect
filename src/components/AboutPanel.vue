@@ -10,7 +10,7 @@ const { version, showLicenses } = useAboutPanel()
   <LicensesPanel v-if="showLicenses" @back="showLicenses = false" />
   <section v-else class="about">
     <img :src="appIcon" alt="" width="64" height="64" />
-    <h2 class="name">Wireless Debug</h2>
+    <h2 class="name">Pocket Inspect</h2>
     <p v-if="version" class="small">Version {{ version }}</p>
     <p>Debug web pages on your Android phone over Wi-Fi.</p>
     <p class="small notice">Includes Android Debug Bridge (adb), Apache License 2.0.</p>

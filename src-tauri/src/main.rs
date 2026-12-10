@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    wireless_debug_lib::run()
+    pocket_inspect_lib::run()
 }

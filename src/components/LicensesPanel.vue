@@ -58,9 +58,10 @@ path {
   font-weight: 600;
 }
 
+/* Right padding keeps macOS's overlay scrollbar off the license column */
 .list {
   flex: 1;
-  padding: 0;
+  padding: 0 14px 0 0;
   overflow-y: auto;
   list-style: none;
 }
