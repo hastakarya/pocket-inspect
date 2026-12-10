@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import useDeviceSidebar from '../hooks/components/useDeviceSidebar'
 import type { IDevice } from '../types/device'
 import DeviceListItem from './DeviceListItem.vue'
+import GearIcon from './GearIcon.vue'
 
 interface IDeviceSidebarProps {
   devices: IDevice[]
@@ -9,8 +9,7 @@ interface IDeviceSidebarProps {
 }
 
 defineProps<IDeviceSidebarProps>()
-const emit = defineEmits(['select', 'pair'])
-const { openSettings } = useDeviceSidebar()
+const emit = defineEmits(['select', 'pair', 'settings'])
 </script>
 
 <template>
@@ -37,17 +36,9 @@ const { openSettings } = useDeviceSidebar()
         class="btn settings"
         title="Settings"
         aria-label="Settings"
-        @click="openSettings"
+        @click="emit('settings')"
       >
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2" />
-          <path
-            d="M12 2v3m0 14v3M2 12h3m14 0h3M4.9 4.9 7 7m10 10 2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-          />
-        </svg>
+        <GearIcon />
       </button>
     </div>
   </aside>

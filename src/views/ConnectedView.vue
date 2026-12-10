@@ -4,7 +4,7 @@ import DeviceSidebar from '../components/DeviceSidebar.vue'
 import PageList from '../components/PageList.vue'
 import useConnectedView from '../hooks/pages/useConnectedView'
 
-const emit = defineEmits(['pair', 'empty'])
+const emit = defineEmits(['pair', 'empty', 'settings'])
 const {
   devices, selected, androidVersion, pages, pagesError, isRefreshing,
   select, refresh, disconnect, inspect,
@@ -18,6 +18,7 @@ const {
       :selected-serial="selected?.serial ?? ''"
       @select="select"
       @pair="emit('pair')"
+      @settings="emit('settings')"
     />
     <main v-if="selected" class="main">
       <DeviceHeader :device="selected" :android-version="androidVersion" @disconnect="disconnect" />

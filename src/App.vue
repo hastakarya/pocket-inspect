@@ -3,6 +3,7 @@ import useAppView from './hooks/pages/useAppView'
 import ConnectedView from './views/ConnectedView.vue'
 import PairDevice from './views/PairDevice.vue'
 import PairWithCode from './views/PairWithCode.vue'
+import SettingsView from './views/SettingsView.vue'
 
 const { view, connectHost, canGoBack, showCodeView, pairAnother, pairFirst } = useAppView()
 </script>
@@ -28,5 +29,7 @@ const { view, connectHost, canGoBack, showCodeView, pairAnother, pairFirst } = u
     v-else-if="view === 'connected'"
     @pair="pairAnother"
     @empty="pairFirst"
+    @settings="view = 'settings'"
   />
+  <SettingsView v-else-if="view === 'settings'" @back="view = 'connected'" />
 </template>

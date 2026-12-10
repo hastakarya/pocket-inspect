@@ -33,11 +33,7 @@ export const saveTheme = (theme: TTheme): void => {
   applyTheme()
 }
 
-// Settings and the main window share localStorage, so a change in one reaches the other
 export const followTheme = (): void => {
   applyTheme()
-  window.addEventListener('storage', (event) => {
-    if (event.key === STORAGE_KEY) applyTheme()
-  })
   systemDark.addEventListener('change', applyTheme)
 }

@@ -3,7 +3,7 @@ import { onMounted, ref, type Ref } from 'vue'
 
 import type { IDevice } from '../../types/device'
 
-export type TAppView = 'loading' | 'qr' | 'code' | 'connected'
+export type TAppView = 'loading' | 'qr' | 'code' | 'connected' | 'settings'
 
 interface IUseAppView {
   view: Ref<TAppView>
