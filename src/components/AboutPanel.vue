@@ -9,8 +9,10 @@ const { version, showLicenses } = useAboutPanel()
 <template>
   <LicensesPanel v-if="showLicenses" @back="showLicenses = false" />
   <section v-else class="about">
-    <img :src="appIcon" alt="" width="64" height="64" />
-    <h2 class="name">Pocket Inspect</h2>
+    <div class="lockup">
+      <img :src="appIcon" alt="" width="48" height="48" />
+      <h2 class="name">Pocket <span class="accent">Inspect</span></h2>
+    </div>
     <p v-if="version" class="small">Version {{ version }}</p>
     <p>Debug web pages on your Android phone over Wi-Fi.</p>
     <p class="small notice">Includes Android Debug Bridge (adb), Apache License 2.0.</p>
@@ -31,10 +33,25 @@ const { version, showLicenses } = useAboutPanel()
   text-align: center;
 }
 
+/* Lockup D from the design's Logo page: icon beside the name on two lines */
+.lockup {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
 .name {
-  margin-top: 4px;
-  font-size: 17px;
+  display: flex;
+  flex-direction: column;
+  font-size: 19px;
   font-weight: 600;
+  line-height: 22px;
+  text-align: left;
+}
+
+.accent {
+  color: var(--accent);
 }
 
 .small {
