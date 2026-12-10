@@ -5,7 +5,8 @@ use std::process::Command;
 
 pub const PAIRING_SERVICE: &str = "_adb-tls-pairing._tcp";
 pub const CONNECT_SERVICE: &str = "_adb-tls-connect._tcp";
-const CHROME_SOCKET: &str = "localabstract:chrome_devtools_remote";
+pub const CHROME_SOCKET: &str = "chrome_devtools_remote";
+const DEVTOOLS_SOCKET: &str = "devtools_remote";
 
 #[derive(Debug, PartialEq)]
 pub struct DeviceEntry {
@@ -77,13 +78,41 @@ impl Adb {
         self.run(&["disconnect", serial]).map(|_| ())
     }
 
-    /// Local port forwarded to Chrome's DevTools socket on the phone, reusing an earlier one
-    /// so DevTools windows that are already open keep working.
-    pub fn devtools_port(&self, serial: &str) -> Result<u16, String> {
-        if let Some(port) = parse_forward_port(&self.run(&["forward", "--list"])?, serial) {
-            return Ok(port);
+    /// DevTools sockets open on the phone: Chrome's, and one per app with WebView debugging on.
+    pub fn devtools_sockets(&self, serial: &str) -> Result<Vec<String>, String> {
+        let output = self.run(&["-s", serial, "shell", "cat", "/proc/net/unix"])?;
+        Ok(parse_devtools_sockets(&output))
+    }
+
+    /// A local port forwarded to each socket, reusing earlier forwards so DevTools windows that
+    /// are already open keep working. Forwards to sockets that are gone are removed.
+    pub fn devtools_ports(
+        &self,
+        serial: &str,
+        sockets: &[String],
+    ) -> Result<Vec<(String, u16)>, String> {
+        let forwards = parse_forwards(&self.run(&["forward", "--list"])?, serial);
+        for (socket, port) in &forwards {
+            if !sockets.contains(socket) {
+                let _ = self.run(&["-s", serial, "forward", "--remove", &format!("tcp:{port}")]);
+            }
         }
-        let output = self.run(&["-s", serial, "forward", "tcp:0", CHROME_SOCKET])?;
+        sockets
+            .iter()
+            .map(|socket| {
+                let known = forwards.iter().find(|(name, _)| name == socket);
+                let port = match known {
+                    Some((_, port)) => *port,
+                    None => self.forward(serial, socket)?,
+                };
+                Ok((socket.clone(), port))
+            })
+            .collect()
+    }
+
+    fn forward(&self, serial: &str, socket: &str) -> Result<u16, String> {
+        let remote = format!("localabstract:{socket}");
+        let output = self.run(&["-s", serial, "forward", "tcp:0", &remote])?;
         output
             .lines()
             .find_map(|line| line.trim().parse().ok())
@@ -177,17 +206,35 @@ fn parse_devices(output: &str) -> Vec<DeviceEntry> {
         .collect()
 }
 
-/// Reads `adb forward --list`: `serial  tcp:PORT  localabstract:NAME` per forward.
-fn parse_forward_port(output: &str, serial: &str) -> Option<u16> {
-    output.lines().find_map(|line| {
-        let fields: Vec<&str> = line.split_whitespace().collect();
-        match fields.as_slice() {
-            [owner, local, remote] if *owner == serial && *remote == CHROME_SOCKET => {
-                local.strip_prefix("tcp:")?.parse().ok()
-            }
-            _ => None,
-        }
-    })
+/// Reads `/proc/net/unix`, whose last field is the socket path; abstract ones start with `@`.
+/// Chrome's socket comes first, then the rest by name.
+fn parse_devtools_sockets(output: &str) -> Vec<String> {
+    let mut sockets: Vec<String> = output
+        .lines()
+        .filter_map(|line| line.split_whitespace().last()?.strip_prefix('@'))
+        .filter(|name| name.contains(DEVTOOLS_SOCKET))
+        .map(String::from)
+        .collect();
+    sockets.sort_by_key(|name| (name != CHROME_SOCKET, name.clone()));
+    sockets.dedup();
+    sockets
+}
+
+/// Reads `adb forward --list`: `serial  tcp:PORT  localabstract:NAME` per forward, keeping
+/// this device's forwards to DevTools sockets.
+fn parse_forwards(output: &str, serial: &str) -> Vec<(String, u16)> {
+    output
+        .lines()
+        .filter_map(|line| {
+            let fields: Vec<&str> = line.split_whitespace().collect();
+            let [owner, local, remote] = fields.as_slice() else {
+                return None;
+            };
+            let socket = remote.strip_prefix("localabstract:")?;
+            let port = local.strip_prefix("tcp:")?.parse().ok()?;
+            (*owner == serial && socket.contains(DEVTOOLS_SOCKET)).then(|| (socket.into(), port))
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -247,12 +294,35 @@ mod tests {
     }
 
     #[test]
-    fn finds_the_chrome_forward_for_one_device() {
+    fn finds_devtools_forwards_for_one_device() {
         let output = "R5CT tcp:5000 localabstract:chrome_devtools_remote\n\
             10.0.0.5:42509 tcp:6000 localabstract:other\n\
-            10.0.0.5:42509 tcp:60549 localabstract:chrome_devtools_remote\n";
+            10.0.0.5:42509 tcp:60549 localabstract:chrome_devtools_remote\n\
+            10.0.0.5:42509 tcp:60550 localabstract:webview_devtools_remote_20216\n";
 
-        assert_eq!(parse_forward_port(output, "10.0.0.5:42509"), Some(60549));
-        assert_eq!(parse_forward_port(output, "missing"), None);
+        assert_eq!(
+            parse_forwards(output, "10.0.0.5:42509"),
+            vec![
+                ("chrome_devtools_remote".into(), 60549),
+                ("webview_devtools_remote_20216".into(), 60550),
+            ]
+        );
+        assert!(parse_forwards(output, "missing").is_empty());
+    }
+
+    #[test]
+    fn lists_devtools_sockets_with_chrome_first() {
+        let output = "Num RefCount Protocol Flags Type St Inode Path\n\
+            0000: 00000002 00000000 00010000 0001 01 1 @webview_devtools_remote_20216\n\
+            0000: 00000003 00000000 00000000 0001 03 2 @webview_devtools_remote_20216\n\
+            0000: 00000002 00000000 00010000 0001 01 3 @chrome_devtools_remote\n\
+            0000: 00000002 00000000 00010000 0001 01 4 /dev/socket/zygote\n\
+            0000: 00000002 00000000 00010000 0001 01 5 @jdwp-control\n\
+            0000: 00000002 00000000 00010000 0001 01 6\n";
+
+        assert_eq!(
+            parse_devtools_sockets(output),
+            vec!["chrome_devtools_remote", "webview_devtools_remote_20216"]
+        );
     }
 }

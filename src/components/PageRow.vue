@@ -1,19 +1,27 @@
 <script setup lang="ts">
+import usePageRow from '../hooks/components/usePageRow'
 import type { IPage } from '../types/device'
-import { siteInitial } from '../utils/device'
+import GlobeIcon from './GlobeIcon.vue'
+import PhoneGlobeIcon from './PhoneGlobeIcon.vue'
 
 interface IPageRowProps {
   page: IPage
+  webview: boolean
 }
 
-defineProps<IPageRowProps>()
+const props = defineProps<IPageRowProps>()
 const emit = defineEmits(['inspect'])
+const { faviconUrl, onFaviconError } = usePageRow(() => props.page)
 </script>
 
 <template>
   <li class="row">
-    <span class="tile" :class="{ inner: !siteInitial(page) }" aria-hidden="true">
-      {{ siteInitial(page) }}
+    <span class="tile" aria-hidden="true">
+      <img
+        v-if="faviconUrl" :src="faviconUrl" alt="" width="18" height="18" @error="onFaviconError"
+      />
+      <PhoneGlobeIcon v-else-if="webview" />
+      <GlobeIcon v-else />
     </span>
     <span class="text">
       <span class="title">{{ page.title }}</span>
@@ -52,17 +60,10 @@ const emit = defineEmits(['inspect'])
   place-items: center;
   width: 34px;
   height: 34px;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--accent);
-  background: var(--selected);
-  border-radius: 8px;
-}
-
-.tile.inner {
-  background: var(--bg)
-    radial-gradient(circle, transparent 5px, var(--muted) 5.5px 6.5px, transparent 7px);
+  background: var(--bg);
   border: 1px solid var(--border);
+  color: var(--muted);
+  border-radius: 8px;
 }
 
 .text {

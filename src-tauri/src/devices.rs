@@ -1,10 +1,11 @@
-//! Commands for the Connected screen: devices, their Chrome pages, and disconnecting.
+//! Commands for the Connected screen: devices, their pages in Chrome and in app WebViews,
+//! and disconnecting.
 
 use serde::Serialize;
 use tauri::State;
 
 use crate::adb::{Adb, DeviceEntry};
-use crate::devtools::{self, Page};
+use crate::devtools::{self, PageGroup};
 use crate::proxy::DevtoolsProxies;
 
 const MDNS_SUFFIX: &str = "._adb-tls-connect._tcp";
@@ -61,10 +62,32 @@ pub async fn android_version(serial: String) -> Result<String, String> {
 pub async fn list_pages(
     serial: String,
     proxies: State<'_, DevtoolsProxies>,
-) -> Result<Vec<Page>, String> {
-    let port = blocking(move || Adb::locate()?.devtools_port(&serial)).await?;
-    let proxy = proxies.port_for(port)?;
-    blocking(move || devtools::fetch_pages(port, proxy)).await
+) -> Result<Vec<PageGroup>, String> {
+    let ports = blocking(move || {
+        let adb = Adb::locate()?;
+        let sockets = adb.devtools_sockets(&serial)?;
+        adb.devtools_ports(&serial, &sockets)
+    })
+    .await?;
+    let mut groups = Vec::new();
+    let mut first_error = None;
+    for (socket, port) in ports {
+        // shortcut: proxies for WebView sockets that have closed keep listening until the app
+        // quits; clean them up if long sessions show many of them
+        let proxy = proxies.port_for(port)?;
+        match blocking(move || devtools::fetch_group(&socket, port, proxy)).await {
+            Ok(group) if !group.pages.is_empty() => groups.push(group),
+            Ok(_) => {}
+            // One app closing between the listing and the read shouldn't hide the others
+            Err(err) => {
+                first_error.get_or_insert(err);
+            }
+        }
+    }
+    match first_error {
+        Some(err) if groups.is_empty() => Err(err),
+        _ => Ok(groups),
+    }
 }
 
 #[tauri::command]

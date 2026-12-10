@@ -6,7 +6,7 @@ import useConnectedView from '../hooks/pages/useConnectedView'
 
 const emit = defineEmits(['pair', 'empty', 'settings'])
 const {
-  devices, selected, androidVersion, pages, pagesError, isRefreshing,
+  devices, selected, androidVersion, pageGroups, pageCount, pagesError, isRefreshing,
   select, refresh, disconnect, inspect,
 } = useConnectedView(() => emit('empty'))
 </script>
@@ -24,7 +24,8 @@ const {
       <DeviceHeader :device="selected" :android-version="androidVersion" @disconnect="disconnect" />
       <PageList
         :device="selected"
-        :pages="pages"
+        :groups="pageGroups"
+        :count="pageCount"
         :error="pagesError"
         :refreshing="isRefreshing"
         @refresh="refresh"

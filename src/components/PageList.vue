@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import type { IDevice, IPage } from '../types/device'
-import PageRow from './PageRow.vue'
+import type { IDevice, IPageGroup } from '../types/device'
+import PageGroup from './PageGroup.vue'
 import PagesEmpty from './PagesEmpty.vue'
 
 interface IPageListProps {
   device: IDevice
-  pages: IPage[]
+  groups: IPageGroup[]
+  count: number
   error: string
   refreshing: boolean
 }
@@ -17,16 +18,21 @@ const emit = defineEmits(['refresh', 'inspect'])
 <template>
   <section class="section">
     <header class="section-header">
-      <h2>Open pages in Chrome <span class="count">{{ pages.length }}</span></h2>
+      <h2>Open pages <span class="count">{{ count }}</span></h2>
       <button type="button" class="btn btn-link" :disabled="refreshing" @click="emit('refresh')">
         <span class="arc" :class="{ spinning: refreshing }" aria-hidden="true" />
         Refresh
       </button>
     </header>
     <p v-if="error" class="error" role="alert">{{ error }}</p>
-    <ul v-if="pages.length" class="list">
-      <PageRow v-for="page in pages" :key="page.id" :page="page" @inspect="emit('inspect', page)" />
-    </ul>
+    <div v-if="groups.length" class="groups">
+      <PageGroup
+        v-for="group in groups"
+        :key="group.app"
+        :group="group"
+        @inspect="(page) => emit('inspect', page)"
+      />
+    </div>
     <PagesEmpty v-else :device-name="device.name" />
   </section>
 </template>
@@ -69,12 +75,10 @@ h2 {
   border-radius: 50%;
 }
 
-.list {
+.groups {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 0;
-  list-style: none;
+  gap: 10px;
 }
 
 .error {

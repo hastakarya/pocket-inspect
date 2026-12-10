@@ -12,4 +12,13 @@ export interface IPage {
   url: string
   /** Missing while another DevTools window is attached to the page */
   devtoolsUrl: string | null
+  faviconUrl: string | null
+}
+
+/** The pages of one app on the phone: Chrome, or an app showing pages in a WebView */
+export interface IPageGroup {
+  /** "Chrome", else the app's package name */
+  app: string
+  webview: boolean
+  pages: IPage[]
 }

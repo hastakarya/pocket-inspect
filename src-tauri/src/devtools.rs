@@ -1,4 +1,5 @@
-//! Reads the page list from Chrome's DevTools HTTP endpoint, reached through an adb forward.
+//! Reads the page list from a DevTools HTTP endpoint on the phone (Chrome's, or an app's
+//! WebView), reached through an adb forward.
 
 use std::io::{Read, Write};
 use std::net::TcpStream;
@@ -6,8 +7,21 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
+use crate::adb::CHROME_SOCKET;
+
 const TIMEOUT: Duration = Duration::from_secs(3);
 const HOSTED_FRONTEND: &str = "https://chrome-devtools-frontend.appspot.com/";
+const WEBVIEW_SOCKET: &str = "webview_devtools_remote_";
+
+/// The pages of one app on the phone: Chrome, or an app showing pages in a WebView.
+#[derive(Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PageGroup {
+    /// "Chrome", else the app's package name, such as `com.example.app`.
+    pub app: String,
+    pub webview: bool,
+    pub pages: Vec<Page>,
+}
 
 #[derive(Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -17,6 +31,7 @@ pub struct Page {
     pub url: String,
     /// Missing while another DevTools window is attached to the page.
     pub devtools_url: Option<String>,
+    pub favicon_url: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -28,29 +43,64 @@ struct Target {
     #[serde(rename = "type")]
     kind: String,
     devtools_frontend_url: Option<String>,
+    favicon_url: Option<String>,
 }
 
-/// Pages behind the adb forward on `port`, with DevTools links routed through `proxy`.
-pub fn fetch_pages(port: u16, proxy: u16) -> Result<Vec<Page>, String> {
-    let fail = |err: std::io::Error| format!("Could not read pages from Chrome: {err}");
+#[derive(Deserialize)]
+struct Version {
+    #[serde(rename = "Android-Package")]
+    package: Option<String>,
+}
+
+/// Pages behind `socket`'s adb forward on `port`, with DevTools links routed through `proxy`.
+pub fn fetch_group(socket: &str, port: u16, proxy: u16) -> Result<PageGroup, String> {
+    let pages = match get(port, "/json/list")? {
+        Some(body) => parse_pages(&body, port, proxy)?,
+        None => Vec::new(),
+    };
+    let app = if socket == CHROME_SOCKET || pages.is_empty() {
+        None
+    } else {
+        get(port, "/json/version")
+            .ok()
+            .flatten()
+            .and_then(|body| serde_json::from_str::<Version>(&body).ok()?.package)
+    };
+    Ok(PageGroup {
+        app: app.unwrap_or_else(|| {
+            if socket == CHROME_SOCKET {
+                "Chrome"
+            } else {
+                socket
+            }
+            .to_string()
+        }),
+        webview: socket.starts_with(WEBVIEW_SOCKET),
+        pages,
+    })
+}
+
+/// The body of a GET to the DevTools endpoint; `None` when the socket on the phone is gone.
+fn get(port: u16, path: &str) -> Result<Option<String>, String> {
+    let fail = |err: std::io::Error| format!("Could not read pages from the phone: {err}");
     let mut stream = TcpStream::connect(("127.0.0.1", port)).map_err(fail)?;
     stream.set_read_timeout(Some(TIMEOUT)).map_err(fail)?;
     // Chrome only answers when Host is an IP or localhost, and builds its URLs from it.
     // Chrome 158 drops HTTP/1.0 requests unanswered, so ask with HTTP/1.1.
     let request =
-        format!("GET /json/list HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n");
+        format!("GET {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n");
     stream.write_all(request.as_bytes()).map_err(fail)?;
     let response = read_response(&mut stream).map_err(fail)?;
 
-    // With Chrome closed the socket on the phone is gone, so adb hangs up without a reply
+    // With the browser or app closed its socket is gone, so adb hangs up without a reply
     if response.is_empty() {
-        return Ok(Vec::new());
+        return Ok(None);
     }
     let response = String::from_utf8_lossy(&response);
     let (_, body) = response
         .split_once("\r\n\r\n")
-        .ok_or("Chrome sent an unexpected reply.")?;
-    parse_pages(body, port, proxy)
+        .ok_or("The phone sent an unexpected reply.")?;
+    Ok(Some(body.to_string()))
 }
 
 /// Reads one HTTP reply. Chrome keeps the socket open after answering, so stop at Content-Length.
@@ -85,7 +135,7 @@ fn reply_length(response: &[u8]) -> Option<usize> {
 
 fn parse_pages(body: &str, port: u16, proxy: u16) -> Result<Vec<Page>, String> {
     let targets: Vec<Target> = serde_json::from_str(body)
-        .map_err(|err| format!("Chrome sent an unexpected page list: {err}"))?;
+        .map_err(|err| format!("The phone sent an unexpected page list: {err}"))?;
     let upstream = format!("127.0.0.1:{port}");
     let local = format!("http://{upstream}/");
 
@@ -106,6 +156,10 @@ fn parse_pages(body: &str, port: u16, proxy: u16) -> Result<Vec<Page>, String> {
                 .filter(|url| url.starts_with(HOSTED_FRONTEND) || url.starts_with(&local))
                 // Chrome refuses the frontend's origin, so connect through the proxy that drops it
                 .map(|url| url.replace(&upstream, &format!("127.0.0.1:{proxy}"))),
+            // Only web addresses, so a page can't point the app at a local file
+            favicon_url: target
+                .favicon_url
+                .filter(|url| url.starts_with("https://") || url.starts_with("http://")),
             title: if target.title.is_empty() {
                 target.url.clone()
             } else {
@@ -133,8 +187,10 @@ mod tests {
     fn keeps_pages_and_their_devtools_links() {
         let body = r#"[
             {"id": "1", "title": "Shop", "type": "page", "url": "http://10.0.0.2:5173/",
+             "faviconUrl": "http://10.0.0.2:5173/favicon.ico",
              "devtoolsFrontendUrl": "https://chrome-devtools-frontend.appspot.com/serve_rev/@abc/inspector.html?ws=127.0.0.1:9000/devtools/page/1"},
             {"id": "2", "title": "", "type": "page", "url": "chrome://newtab/",
+             "faviconUrl": "file:///sdcard/icon.png",
              "devtoolsFrontendUrl": "/devtools/inspector.html?ws=127.0.0.1:9000/devtools/page/2"},
             {"id": "3", "title": "Attached", "type": "page", "url": "https://a.test/"},
             {"id": "4", "title": "Worker", "type": "service_worker", "url": "https://a.test/sw.js"},
@@ -148,6 +204,11 @@ mod tests {
         let hosted = pages[0].devtools_url.as_deref().unwrap();
         assert!(hosted.starts_with(HOSTED_FRONTEND));
         assert!(hosted.ends_with("?ws=127.0.0.1:9100/devtools/page/1"));
+        assert_eq!(
+            pages[0].favicon_url.as_deref(),
+            Some("http://10.0.0.2:5173/favicon.ico")
+        );
+        assert_eq!(pages[1].favicon_url, None);
         assert_eq!(pages[1].title, "chrome://newtab/");
         assert_eq!(
             pages[1].devtools_url.as_deref(),

@@ -2,7 +2,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { computed, onMounted, onUnmounted, ref, watch, type ComputedRef, type Ref } from 'vue'
 
-import type { IDevice, IPage } from '../../types/device'
+import type { IDevice, IPage, IPageGroup } from '../../types/device'
 import { isUsable } from '../../utils/device'
 
 // Matches the empty state's promise that new pages show up by themselves
@@ -12,7 +12,8 @@ interface IUseConnectedView {
   devices: Ref<IDevice[]>
   selected: ComputedRef<IDevice | undefined>
   androidVersion: Ref<string>
-  pages: Ref<IPage[]>
+  pageGroups: Ref<IPageGroup[]>
+  pageCount: ComputedRef<number>
   pagesError: Ref<string>
   isRefreshing: Ref<boolean>
   select: (serial: string) => void
@@ -25,9 +26,10 @@ const useConnectedView = (onNoDevices: () => void): IUseConnectedView => {
   const devices = ref<IDevice[]>([])
   const selectedSerial = ref<string>('')
   const androidVersion = ref<string>('')
-  const pages = ref<IPage[]>([])
+  const pageGroups = ref<IPageGroup[]>([])
   const pagesError = ref<string>('')
   const isRefreshing = ref<boolean>(false)
+  const pageCount = computed(() => pageGroups.value.reduce((sum, g) => sum + g.pages.length, 0))
   const selected = computed(() => devices.value.find((d) => d.serial === selectedSerial.value))
   let isPolling = false
   let timer: ReturnType<typeof setInterval> | undefined
@@ -35,10 +37,10 @@ const useConnectedView = (onNoDevices: () => void): IUseConnectedView => {
   const loadPages = async (): Promise<void> => {
     const device = selected.value
     if (!device || !isUsable(device)) {
-      pages.value = []
+      pageGroups.value = []
       return
     }
-    pages.value = await invoke<IPage[]>('list_pages', { serial: device.serial })
+    pageGroups.value = await invoke<IPageGroup[]>('list_pages', { serial: device.serial })
     pagesError.value = ''
   }
 
@@ -84,7 +86,7 @@ const useConnectedView = (onNoDevices: () => void): IUseConnectedView => {
   }
 
   watch(selectedSerial, async (serial) => {
-    pages.value = []
+    pageGroups.value = []
     androidVersion.value = ''
     if (!serial) return
     loadPages().catch((error) => { pagesError.value = String(error) })
@@ -98,7 +100,7 @@ const useConnectedView = (onNoDevices: () => void): IUseConnectedView => {
   onUnmounted(() => clearInterval(timer))
 
   return {
-    devices, selected, androidVersion, pages, pagesError, isRefreshing,
+    devices, selected, androidVersion, pageGroups, pageCount, pagesError, isRefreshing,
     select: (serial: string) => { selectedSerial.value = serial },
     refresh, disconnect, inspect,
   }
