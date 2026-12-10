@@ -111,10 +111,16 @@ To release:
 
 3. When the workflow finishes, open the draft on the repo's Releases page, check it and publish.
 
-The installers are not signed yet. macOS blocks the app until the user right-clicks it and
-chooses Open, and Windows SmartScreen asks the user to choose More info → Run anyway. Signing
-needs an Apple Developer ID with notarization, and a Windows code-signing certificate, stored as
-GitHub secrets for the workflow.
+The installers are not signed yet, so the first launch needs one extra step:
+
+- **macOS:** the first launch says Apple could not verify "Pocket Inspect". Click Done (not Move
+  to Trash), open System Settings → Privacy & Security, scroll to Security and click Open Anyway
+  next to Pocket Inspect, then confirm. The button shows for about an hour after the blocked
+  launch. Right-click → Open no longer skips this check on macOS 15 and later.
+- **Windows:** SmartScreen says it protected the PC. Click More info, then Run anyway.
+
+Signing needs an Apple Developer ID with notarization, and a Windows code-signing certificate,
+stored as GitHub secrets for the workflow.
 
 ## Project layout
 
