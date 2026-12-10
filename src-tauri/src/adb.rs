@@ -38,21 +38,21 @@ impl Adb {
     }
 
     pub fn pair(&self, address: &str, password: &str) -> Result<(), String> {
-        let output = self.run(&["pair", address, password])?;
+        let output = self.run(&["pair", address, password]).map_err(explain)?;
         if output.contains("Successfully paired") {
             Ok(())
         } else {
-            Err(output.trim().to_string())
+            Err(explain(output.trim().to_string()))
         }
     }
 
     pub fn connect(&self, address: &str) -> Result<(), String> {
-        let output = self.run(&["connect", address])?;
+        let output = self.run(&["connect", address]).map_err(explain)?;
         // adb connect exits with 0 even when it fails, so only its output tells
         if output.contains("connected to") {
             Ok(())
         } else {
-            Err(output.trim().to_string())
+            Err(explain(output.trim().to_string()))
         }
     }
 
@@ -174,6 +174,27 @@ fn find() -> Option<PathBuf> {
         .into_iter()
         .map(|dir| dir.join(exe))
         .find(|path| path.is_file())
+}
+
+/// Turns adb's replies for a blocked network into steps people can follow, keeping adb's words.
+/// macOS's Local Network permission blocks only phones on the Mac's own network, and a long-running
+/// adb server started by an app without that permission stays blocked until it restarts.
+fn explain(error: String) -> String {
+    let blocked = error.contains("No route to host");
+    let dropped = error.contains("protocol fault (couldn't read status message)");
+    if !cfg!(target_os = "macos") || !(blocked || dropped) {
+        return error;
+    }
+    let keep_open = if dropped {
+        "Keep \"Pair device with pairing code\" open on the phone while pairing. "
+    } else {
+        ""
+    };
+    format!(
+        "{keep_open}If it still fails, macOS may be blocking adb from your local network: turn \
+        on Pocket Inspect in System Settings → Privacy & Security → Local Network, run \
+        `adb kill-server` in Terminal, then try again. (adb said: {error})"
+    )
 }
 
 /// Reads `adb mdns services`: a header line, then `name  service-type  ip:port` per service.
@@ -324,6 +345,22 @@ mod tests {
             ]
         );
         assert!(parse_forwards(output, "missing").is_empty());
+    }
+
+    #[test]
+    fn explains_a_blocked_local_network_on_macos() {
+        let blocked = "failed to connect to '10.0.0.5:37589': No route to host".to_string();
+        let dropped = "error: protocol fault (couldn't read status message): Undefined error: 0";
+        let other = "Failed: Wrong password or connection was dropped.".to_string();
+
+        assert_eq!(explain(other.clone()), other);
+        if cfg!(target_os = "macos") {
+            assert!(explain(blocked.clone()).contains("Local Network"));
+            assert!(explain(blocked).ends_with("No route to host)"));
+            assert!(explain(dropped.to_string()).starts_with("Keep \"Pair device"));
+        } else {
+            assert_eq!(explain(blocked.clone()), blocked);
+        }
     }
 
     #[test]
