@@ -24,3 +24,8 @@ export interface IPageGroup {
   webview: boolean
   pages: IPage[]
 }
+
+export interface IMirrorStopped {
+  serial: string
+  error: string | null
+}

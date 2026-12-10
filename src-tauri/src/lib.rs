@@ -1,8 +1,11 @@
 mod adb;
 mod devices;
 mod devtools;
+mod mirror;
 mod pairing;
 mod proxy;
+
+use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -11,14 +14,23 @@ pub fn run() {
         .manage(pairing::PairingSessions::default())
         .manage(proxy::DevtoolsProxies::default())
         .manage(devices::SkippedSockets::default())
+        .manage(mirror::Mirrors::default())
         .invoke_handler(tauri::generate_handler![
             pairing::start_pairing,
             pairing::pair_manually,
             devices::list_devices,
             devices::android_version,
             devices::list_pages,
-            devices::disconnect_device
+            devices::disconnect_device,
+            mirror::start_mirror,
+            mirror::stop_mirror
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|app, event| {
+            // Mirror windows are separate processes, so they would outlive the app
+            if let tauri::RunEvent::Exit = event {
+                app.state::<mirror::Mirrors>().stop_all();
+            }
+        });
 }

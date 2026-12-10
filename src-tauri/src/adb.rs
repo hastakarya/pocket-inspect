@@ -1,6 +1,6 @@
 //! The one place that finds and runs the adb binary, so swapping in a bundled adb later is local.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 pub const PAIRING_SERVICE: &str = "_adb-tls-pairing._tcp";
@@ -31,6 +31,10 @@ impl Adb {
         find().map(|path| Self { path }).ok_or_else(|| {
             "adb not found. Install Android SDK Platform-Tools, then try again.".into()
         })
+    }
+
+    pub fn path(&self) -> &Path {
+        &self.path
     }
 
     pub fn mdns_services(&self) -> Result<Vec<MdnsService>, String> {

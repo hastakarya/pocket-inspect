@@ -7,7 +7,7 @@ import useConnectedView from '../hooks/pages/useConnectedView'
 const emit = defineEmits(['pair', 'empty', 'settings'])
 const {
   devices, selected, androidVersion, pageGroups, pageCount, pagesError, isRefreshing,
-  select, refresh, disconnect, inspect,
+  select, refresh, disconnect, inspect, isMirroring, hint, toggleMirror,
 } = useConnectedView(() => emit('empty'))
 </script>
 
@@ -21,7 +21,13 @@ const {
       @settings="emit('settings')"
     />
     <main v-if="selected" class="main">
-      <DeviceHeader :device="selected" :android-version="androidVersion" @disconnect="disconnect" />
+      <DeviceHeader
+        :device="selected"
+        :android-version="androidVersion"
+        :mirroring="isMirroring"
+        @mirror="toggleMirror"
+        @disconnect="disconnect"
+      />
       <PageList
         :device="selected"
         :groups="pageGroups"
@@ -31,7 +37,7 @@ const {
         @refresh="refresh"
         @inspect="inspect"
       />
-      <p class="hint">Inspect opens DevTools for that page in Chrome on this computer.</p>
+      <p class="hint">{{ hint }}</p>
     </main>
   </div>
 </template>

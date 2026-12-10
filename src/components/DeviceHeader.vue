@@ -1,16 +1,18 @@
 <script setup lang="ts">
 import type { IDevice } from '../types/device'
 import { describeDevice, isUsable } from '../utils/device'
+import MirrorButton from './MirrorButton.vue'
 import PhoneTile from './PhoneTile.vue'
 import StatusChip from './StatusChip.vue'
 
 interface IDeviceHeaderProps {
   device: IDevice
   androidVersion: string
+  mirroring: boolean
 }
 
 defineProps<IDeviceHeaderProps>()
-const emit = defineEmits(['disconnect'])
+const emit = defineEmits(['mirror', 'disconnect'])
 </script>
 
 <template>
@@ -32,9 +34,12 @@ const emit = defineEmits(['disconnect'])
         </p>
       </div>
     </div>
-    <button v-if="device.wireless" type="button" class="btn" @click="emit('disconnect')">
-      Disconnect
-    </button>
+    <div class="actions">
+      <MirrorButton v-if="isUsable(device)" :active="mirroring" @toggle="emit('mirror')" />
+      <button v-if="device.wireless" type="button" class="btn" @click="emit('disconnect')">
+        Disconnect
+      </button>
+    </div>
   </header>
 </template>
 
@@ -42,7 +47,8 @@ const emit = defineEmits(['disconnect'])
 .header,
 .identity,
 .name-row,
-.meta {
+.meta,
+.actions {
   display: flex;
   align-items: center;
 }
@@ -50,6 +56,11 @@ const emit = defineEmits(['disconnect'])
 .header {
   justify-content: space-between;
   gap: 16px;
+}
+
+.actions {
+  flex: none;
+  gap: 8px;
 }
 
 .identity {

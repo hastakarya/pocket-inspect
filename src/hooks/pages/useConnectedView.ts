@@ -4,6 +4,7 @@ import { computed, onMounted, onUnmounted, ref, watch, type ComputedRef, type Re
 
 import type { IDevice, IPage, IPageGroup } from '../../types/device'
 import { isUsable } from '../../utils/device'
+import useScreenMirror from './useScreenMirror'
 
 // Matches the empty state's promise that new pages show up by themselves
 const POLL_MS = 3000
@@ -20,6 +21,9 @@ interface IUseConnectedView {
   refresh: () => Promise<void>
   disconnect: () => Promise<void>
   inspect: (page: IPage) => Promise<void>
+  isMirroring: ComputedRef<boolean>
+  hint: ComputedRef<string>
+  toggleMirror: () => Promise<void>
 }
 
 const useConnectedView = (onNoDevices: () => void): IUseConnectedView => {
@@ -31,6 +35,7 @@ const useConnectedView = (onNoDevices: () => void): IUseConnectedView => {
   const isRefreshing = ref<boolean>(false)
   const pageCount = computed(() => pageGroups.value.reduce((sum, g) => sum + g.pages.length, 0))
   const selected = computed(() => devices.value.find((d) => d.serial === selectedSerial.value))
+  const { isMirroring, hint, toggleMirror, stopMirror } = useScreenMirror(() => selected.value)
   let isPolling = false
   let timer: ReturnType<typeof setInterval> | undefined
 
@@ -68,6 +73,7 @@ const useConnectedView = (onNoDevices: () => void): IUseConnectedView => {
   }
 
   const disconnect = async (): Promise<void> => {
+    await stopMirror(selectedSerial.value).catch(() => undefined)
     await invoke('disconnect_device', { serial: selectedSerial.value })
     selectedSerial.value = ''
     await poll()
@@ -102,7 +108,7 @@ const useConnectedView = (onNoDevices: () => void): IUseConnectedView => {
   return {
     devices, selected, androidVersion, pageGroups, pageCount, pagesError, isRefreshing,
     select: (serial: string) => { selectedSerial.value = serial },
-    refresh, disconnect, inspect,
+    refresh, disconnect, inspect, isMirroring, hint, toggleMirror,
   }
 }
 

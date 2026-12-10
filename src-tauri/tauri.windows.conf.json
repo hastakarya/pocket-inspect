@@ -3,7 +3,14 @@
   "bundle": {
     "resources": {
       "binaries/AdbWinApi.dll": "AdbWinApi.dll",
-      "binaries/AdbWinUsbApi.dll": "AdbWinUsbApi.dll"
+      "binaries/AdbWinUsbApi.dll": "AdbWinUsbApi.dll",
+      "binaries/avcodec-63.dll": "avcodec-63.dll",
+      "binaries/avformat-63.dll": "avformat-63.dll",
+      "binaries/avutil-61.dll": "avutil-61.dll",
+      "binaries/libusb-1.0.dll": "libusb-1.0.dll",
+      "binaries/SDL3.dll": "SDL3.dll",
+      "binaries/swresample-7.dll": "swresample-7.dll",
+      "binaries/scrcpy-server": "scrcpy-server"
     }
   }
 }
