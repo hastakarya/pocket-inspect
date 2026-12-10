@@ -1,28 +1,20 @@
 <script setup lang="ts">
-import usePageRow from '../hooks/components/usePageRow'
 import type { IPage } from '../types/device'
-import GlobeIcon from './GlobeIcon.vue'
-import PhoneGlobeIcon from './PhoneGlobeIcon.vue'
+import PageTile from './PageTile.vue'
 
 interface IPageRowProps {
   page: IPage
   webview: boolean
 }
 
-const props = defineProps<IPageRowProps>()
+defineProps<IPageRowProps>()
 const emit = defineEmits(['inspect'])
-const { faviconUrl, onFaviconError } = usePageRow(() => props.page)
 </script>
 
 <template>
-  <li class="row">
-    <span class="tile" aria-hidden="true">
-      <img
-        v-if="faviconUrl" :src="faviconUrl" alt="" width="18" height="18" @error="onFaviconError"
-      />
-      <PhoneGlobeIcon v-else-if="webview" />
-      <GlobeIcon v-else />
-    </span>
+  <li class="row" :class="{ active: page.active }">
+    <span v-if="page.active" class="ribbon">Active</span>
+    <PageTile :page="page" :webview="webview" />
     <span class="text">
       <span class="title">{{ page.title }}</span>
       <span class="url mono">{{ page.url }}</span>
@@ -54,18 +46,6 @@ const { faviconUrl, onFaviconError } = usePageRow(() => props.page)
   background: var(--bg);
 }
 
-.tile {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  color: var(--muted);
-  border-radius: 8px;
-}
-
 .text {
   display: flex;
   flex: 1;
@@ -84,6 +64,25 @@ const { faviconUrl, onFaviconError } = usePageRow(() => props.page)
 .title {
   font-size: 13.5px;
   font-weight: 500;
+}
+
+/* The page on the phone's screen: a ribbon on the card's top-left corner */
+.row.active {
+  position: relative;
+  padding-top: 26px;
+  border-color: var(--accent);
+}
+
+.ribbon {
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  padding: 2px 8px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--on-accent);
+  background: var(--accent);
+  border-radius: 10px 0 8px;
 }
 
 .url {

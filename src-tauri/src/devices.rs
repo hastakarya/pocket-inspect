@@ -63,10 +63,12 @@ pub async fn list_pages(
     serial: String,
     proxies: State<'_, DevtoolsProxies>,
 ) -> Result<Vec<PageGroup>, String> {
-    let ports = blocking(move || {
+    let (ports, foreground) = blocking(move || {
         let adb = Adb::locate()?;
         let sockets = adb.devtools_sockets(&serial)?;
-        adb.devtools_ports(&serial, &sockets)
+        // Without it no page is marked active, which beats hiding the list
+        let foreground = adb.foreground_app(&serial).ok().flatten();
+        Ok((adb.devtools_ports(&serial, &sockets)?, foreground))
     })
     .await?;
     let mut groups = Vec::new();
@@ -75,7 +77,9 @@ pub async fn list_pages(
         // shortcut: proxies for WebView sockets that have closed keep listening until the app
         // quits; clean them up if long sessions show many of them
         let proxy = proxies.port_for(port)?;
-        match blocking(move || devtools::fetch_group(&socket, port, proxy)).await {
+        let foreground = foreground.clone();
+        let fetch = move || devtools::fetch_group(&socket, port, proxy, foreground.as_deref());
+        match blocking(fetch).await {
             Ok(group) if !group.pages.is_empty() => groups.push(group),
             Ok(_) => {}
             // One app closing between the listing and the read shouldn't hide the others

@@ -32,6 +32,8 @@ pub struct Page {
     /// Missing while another DevTools window is attached to the page.
     pub devtools_url: Option<String>,
     pub favicon_url: Option<String>,
+    /// On the phone's screen right now.
+    pub active: bool,
 }
 
 #[derive(Deserialize)]
@@ -44,6 +46,17 @@ struct Target {
     kind: String,
     devtools_frontend_url: Option<String>,
     favicon_url: Option<String>,
+    /// JSON text from WebViews, such as `{"visible":true,"empty":false,…}`; empty from Chrome.
+    #[serde(default)]
+    description: String,
+}
+
+#[derive(Default, Deserialize)]
+struct Description {
+    #[serde(default)]
+    visible: bool,
+    #[serde(default)]
+    empty: bool,
 }
 
 #[derive(Deserialize)]
@@ -53,12 +66,18 @@ struct Version {
 }
 
 /// Pages behind `socket`'s adb forward on `port`, with DevTools links routed through `proxy`.
-pub fn fetch_group(socket: &str, port: u16, proxy: u16) -> Result<PageGroup, String> {
-    let pages = match get(port, "/json/list")? {
+/// `foreground` is the package of the app on the phone's screen, which marks the active page.
+pub fn fetch_group(
+    socket: &str,
+    port: u16,
+    proxy: u16,
+    foreground: Option<&str>,
+) -> Result<PageGroup, String> {
+    let mut pages = match get(port, "/json/list")? {
         Some(body) => parse_pages(&body, port, proxy)?,
         None => Vec::new(),
     };
-    let app = if socket == CHROME_SOCKET || pages.is_empty() {
+    let package = if pages.is_empty() {
         None
     } else {
         get(port, "/json/version")
@@ -66,15 +85,22 @@ pub fn fetch_group(socket: &str, port: u16, proxy: u16) -> Result<PageGroup, Str
             .flatten()
             .and_then(|body| serde_json::from_str::<Version>(&body).ok()?.package)
     };
+    let on_screen = package.is_some() && package.as_deref() == foreground;
+    if !on_screen {
+        pages.iter_mut().for_each(|page| page.active = false);
+    } else if socket == CHROME_SOCKET {
+        // Chrome flags no tab as visible, but lists the tab it shows first
+        pages
+            .iter_mut()
+            .enumerate()
+            .for_each(|(i, page)| page.active = i == 0);
+    }
     Ok(PageGroup {
-        app: app.unwrap_or_else(|| {
-            if socket == CHROME_SOCKET {
-                "Chrome"
-            } else {
-                socket
-            }
-            .to_string()
-        }),
+        app: match package {
+            _ if socket == CHROME_SOCKET => "Chrome".to_string(),
+            Some(package) => package,
+            None => socket.to_string(),
+        },
         webview: socket.starts_with(WEBVIEW_SOCKET),
         pages,
     })
@@ -165,6 +191,11 @@ fn parse_pages(body: &str, port: u16, proxy: u16) -> Result<Vec<Page>, String> {
             } else {
                 target.title
             },
+            // A WebView hidden behind the app's own screens can still say visible; such ones
+            // are empty, like an ad loaded off screen
+            active: serde_json::from_str::<Description>(&target.description)
+                .map(|state| state.visible && !state.empty)
+                .unwrap_or_default(),
             id: target.id,
             url: target.url,
         })
@@ -192,7 +223,8 @@ mod tests {
             {"id": "2", "title": "", "type": "page", "url": "chrome://newtab/",
              "faviconUrl": "file:///sdcard/icon.png",
              "devtoolsFrontendUrl": "/devtools/inspector.html?ws=127.0.0.1:9000/devtools/page/2"},
-            {"id": "3", "title": "Attached", "type": "page", "url": "https://a.test/"},
+            {"id": "3", "title": "Attached", "type": "page", "url": "https://a.test/",
+             "description": "{\"visible\":true,\"empty\":false}"},
             {"id": "4", "title": "Worker", "type": "service_worker", "url": "https://a.test/sw.js"},
             {"id": "5", "title": "Odd", "type": "page", "url": "https://b.test/",
              "devtoolsFrontendUrl": "https://evil.test/inspector.html"}
@@ -215,6 +247,8 @@ mod tests {
             Some("http://127.0.0.1:9100/devtools/inspector.html?ws=127.0.0.1:9100/devtools/page/2")
         );
         assert_eq!(pages[2].devtools_url, None);
+        assert!(pages[2].active);
+        assert!(!pages[0].active);
         assert_eq!(pages[3].devtools_url, None);
     }
 }

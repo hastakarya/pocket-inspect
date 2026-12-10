@@ -78,6 +78,12 @@ impl Adb {
         self.run(&["disconnect", serial]).map(|_| ())
     }
 
+    /// Package of the app on the phone's screen, such as `com.android.chrome`.
+    pub fn foreground_app(&self, serial: &str) -> Result<Option<String>, String> {
+        let output = self.run(&["-s", serial, "shell", "dumpsys", "activity", "activities"])?;
+        Ok(parse_foreground_app(&output))
+    }
+
     /// DevTools sockets open on the phone: Chrome's, and one per app with WebView debugging on.
     pub fn devtools_sockets(&self, serial: &str) -> Result<Vec<String>, String> {
         let output = self.run(&["-s", serial, "shell", "cat", "/proc/net/unix"])?;
@@ -206,6 +212,16 @@ fn parse_devices(output: &str) -> Vec<DeviceEntry> {
         .collect()
 }
 
+/// Reads the resumed activity, `ActivityRecord{982a8e0 u0 com.android.chrome/.Main t3255}`.
+/// Android 11 calls the line `mResumedActivity:`, later versions `topResumedActivity=`.
+fn parse_foreground_app(output: &str) -> Option<String> {
+    let line = output
+        .lines()
+        .find(|line| line.contains("ResumedActivity"))?;
+    let component = line.split_whitespace().find(|field| field.contains('/'))?;
+    component.split('/').next().map(String::from)
+}
+
 /// Reads `/proc/net/unix`, whose last field is the socket path; abstract ones start with `@`.
 /// Chrome's socket comes first, then the rest by name.
 fn parse_devtools_sockets(output: &str) -> Vec<String> {
@@ -308,6 +324,24 @@ mod tests {
             ]
         );
         assert!(parse_forwards(output, "missing").is_empty());
+    }
+
+    #[test]
+    fn reads_the_foreground_app() {
+        let android_11 = "  mResumedActivity: ActivityRecord{982a8e0 u0 \
+            com.android.chrome/com.google.android.apps.chrome.Main t3255}\n";
+        let android_14 =
+            "  topResumedActivity=ActivityRecord{5c1 u0 com.example.app/.MainActivity t12}\n";
+
+        assert_eq!(
+            parse_foreground_app(android_11).as_deref(),
+            Some("com.android.chrome")
+        );
+        assert_eq!(
+            parse_foreground_app(android_14).as_deref(),
+            Some("com.example.app")
+        );
+        assert_eq!(parse_foreground_app("nothing resumed\n"), None);
     }
 
     #[test]
