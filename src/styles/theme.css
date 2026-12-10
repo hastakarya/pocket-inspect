@@ -1,4 +1,6 @@
-:root {
+/* Colors come from the design file's Theme variables, one block per mode */
+:root,
+[data-theme='Light'] {
   --bg: #F6F8FA;
   --surface: #FFFFFF;
   --text: #1F2328;
@@ -9,7 +11,74 @@
   --selected: #DDF4FF;
   --success: #1A7F37;
   --danger: #CF222E;
+}
 
+[data-theme='Dark'] {
+  --bg: #0D1117;
+  --surface: #161B22;
+  --text: #E6EDF3;
+  --muted: #8D96A0;
+  --border: #30363D;
+  --accent: #4493F8;
+  --on-accent: #FFFFFF;
+  --selected: #172B45;
+  --success: #3FB950;
+  --danger: #F85149;
+}
+
+[data-theme='Forest'] {
+  --bg: #F3F7F4;
+  --surface: #FFFFFF;
+  --text: #17251C;
+  --muted: #55665B;
+  --border: #CBDACF;
+  --accent: #1F7A4D;
+  --on-accent: #FFFFFF;
+  --selected: #DCF0E3;
+  --success: #1A7F37;
+  --danger: #CF222E;
+}
+
+[data-theme='Neon Lime'] {
+  --bg: #0A0D09;
+  --surface: #12170F;
+  --text: #E9F5E1;
+  --muted: #8EA287;
+  --border: #263220;
+  --accent: #B6FF3B;
+  --on-accent: #0A0D09;
+  --selected: #1E2A12;
+  --success: #B6FF3B;
+  --danger: #FF5C5C;
+}
+
+[data-theme='Neon Purple'] {
+  --bg: #0E0A14;
+  --surface: #17111F;
+  --text: #EEE6F7;
+  --muted: #A394B5;
+  --border: #2E2440;
+  --accent: #B26BFF;
+  --on-accent: #0E0A14;
+  --selected: #2A1A40;
+  --success: #3DDC97;
+  --danger: #FF5C7A;
+}
+
+[data-theme='Cyber Yellow'] {
+  --bg: #0D0D0F;
+  --surface: #16161A;
+  --text: #F2F2F2;
+  --muted: #9A9AA3;
+  --border: #2B2B33;
+  --accent: #FCEE0A;
+  --on-accent: #0D0D0F;
+  --selected: #2A2810;
+  --success: #00F0FF;
+  --danger: #FF3B4E;
+}
+
+:root {
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
   color: var(--text);
   background: var(--bg);

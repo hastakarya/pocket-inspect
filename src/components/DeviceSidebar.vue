@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import useDeviceSidebar from '../hooks/components/useDeviceSidebar'
 import type { IDevice } from '../types/device'
 import DeviceListItem from './DeviceListItem.vue'
 
@@ -9,6 +10,7 @@ interface IDeviceSidebarProps {
 
 defineProps<IDeviceSidebarProps>()
 const emit = defineEmits(['select', 'pair'])
+const { openSettings } = useDeviceSidebar()
 </script>
 
 <template>
@@ -30,8 +32,13 @@ const emit = defineEmits(['select', 'pair'])
         </svg>
         Pair device
       </button>
-      <!-- TODO: enable when the Settings screen is built -->
-      <button type="button" class="btn settings" disabled title="Coming soon" aria-label="Settings">
+      <button
+        type="button"
+        class="btn settings"
+        title="Settings"
+        aria-label="Settings"
+        @click="openSettings"
+      >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2" />
           <path
