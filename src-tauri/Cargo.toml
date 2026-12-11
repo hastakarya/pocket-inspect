@@ -1,8 +1,8 @@
 [package]
 name = "pocket-inspect"
 version = "0.1.2"
-description = "Debug web pages on your Android phone over Wi-Fi"
-authors = ["you"]
+description = "Debug web pages on your Android phone over Wi-Fi or a USB cable"
+authors = ["hastakarya"]
 license = "MIT"
 edition = "2024"
 

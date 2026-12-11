@@ -5,9 +5,9 @@ the phone, pick a page, and Chrome DevTools opens for it on your computer.
 
 Built with Tauri 2, Rust and Vue 3. Runs on macOS and Windows; Linux builds are set up but untested.
 
-Download the installer for your computer from the repo's
-[Releases page](https://github.com/hastakarya/pocket-inspect/releases). The repo is private, so only
-people with access to it can download them.
+Download the installer for your computer from the
+[Releases page](https://github.com/hastakarya/pocket-inspect/releases). The first launch needs one
+extra step, because the installers aren't signed yet: see [Releasing installers](#releasing-installers).
 
 ![Pocket Inspect showing a connected phone's open pages: two Chrome tabs, one marked Active, and a page inside an app's WebView](docs/screenshots/connected.png)
 
