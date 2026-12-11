@@ -2,16 +2,16 @@ import { invoke } from '@tauri-apps/api/core'
 import { computed, onMounted, onUnmounted, ref, type ComputedRef, type Ref } from 'vue'
 
 import type { IDevice } from '../../types/device'
-import type { TIphoneStatus } from '../../types/iphone'
+import type { TPhoneStatus } from '../../types/phone'
 import { isUsable } from '../../utils/device'
 
 interface IUseUsbSetup {
-  status: Ref<TIphoneStatus>
+  status: Ref<TPhoneStatus>
   statusText: ComputedRef<string>
 }
 
 // adb reports a phone that hasn't tapped Allow as `unauthorized`, without its model name
-const STATUS_TEXT: Record<TIphoneStatus, string> = {
+const STATUS_TEXT: Record<TPhoneStatus, string> = {
   none: 'Waiting for a phone on a cable…',
   untrusted: 'Phone found. Tap Allow on it.',
   trusted: 'Phone found',
@@ -19,7 +19,7 @@ const STATUS_TEXT: Record<TIphoneStatus, string> = {
 const CHECK_EVERY_MS = 2000
 
 const useUsbSetup = (onConnected: () => void): IUseUsbSetup => {
-  const status = ref<TIphoneStatus>('none')
+  const status = ref<TPhoneStatus>('none')
   const checkError = ref<string>('')
   let timer: number | undefined
 

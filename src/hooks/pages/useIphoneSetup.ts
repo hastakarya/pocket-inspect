@@ -1,16 +1,17 @@
 import { invoke } from '@tauri-apps/api/core'
 import { computed, onMounted, onUnmounted, ref, type ComputedRef, type Ref } from 'vue'
 
-import type { TIphoneStatus, TMacApp } from '../../types/iphone'
+import type { TMacApp } from '../../types/iphone'
+import type { TPhoneStatus } from '../../types/phone'
 import { openMacApp } from '../../utils/platform'
 
 interface IUseIphoneSetup {
-  status: Ref<TIphoneStatus>
+  status: Ref<TPhoneStatus>
   statusText: ComputedRef<string>
   openApp: (app: TMacApp) => Promise<void>
 }
 
-const STATUS_TEXT: Record<TIphoneStatus, string> = {
+const STATUS_TEXT: Record<TPhoneStatus, string> = {
   none: 'Waiting for an iPhone on a cable…',
   untrusted: 'iPhone found. Tap Trust on it.',
   trusted: 'iPhone found',
@@ -18,7 +19,7 @@ const STATUS_TEXT: Record<TIphoneStatus, string> = {
 const CHECK_EVERY_MS = 2000
 
 const useIphoneSetup = (): IUseIphoneSetup => {
-  const status = ref<TIphoneStatus>('none')
+  const status = ref<TPhoneStatus>('none')
   const checkError = ref<string>('')
   const openError = ref<string>('')
   let timer: number | undefined
@@ -29,7 +30,7 @@ const useIphoneSetup = (): IUseIphoneSetup => {
 
   const check = async (): Promise<void> => {
     try {
-      status.value = await invoke<TIphoneStatus>('iphone_status')
+      status.value = await invoke<TPhoneStatus>('iphone_status')
       checkError.value = ''
     } catch (err) {
       checkError.value = String(err)

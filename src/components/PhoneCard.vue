@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import BaseCard from './BaseCard.vue'
-import type { TIphoneCardState } from '../types/iphone'
+import type { TPhoneCardState } from '../types/phone'
 
 interface IPhoneCardProps {
-  state: TIphoneCardState
+  state: TPhoneCardState
   text: string
   /** Draws a camera hole instead of the iPhone’s island */
   android?: boolean
