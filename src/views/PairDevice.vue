@@ -15,6 +15,7 @@ const emit = defineEmits(['switch', 'usb', 'iphone', 'connected', 'paired', 'bac
 const { qrPayload, pairingState, statusText } = usePairDevice(
   () => emit('connected'),
   (host) => emit('paired', host),
+  () => emit('usb'),
 )
 </script>
 

@@ -3,6 +3,7 @@ import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import { computed, onMounted, onUnmounted, ref, type ComputedRef, type Ref } from 'vue'
 
 import type { TPairingState, TPairingStatus } from '../../types/pairing'
+import useCableWatch from './useCableWatch'
 
 interface IUsePairDevice {
   qrPayload: Ref<string>
@@ -28,10 +29,12 @@ const describe = (status: TPairingStatus): string => {
 const usePairDevice = (
   onConnected: () => void,
   onPaired: (host: string) => void,
+  onCableUnauthorized: () => void,
 ): IUsePairDevice => {
   const qrPayload = ref<string>('')
   const status = ref<TPairingStatus>({ state: 'waiting' })
   let unlisten: UnlistenFn | undefined
+  useCableWatch(onConnected, onCableUnauthorized)
 
   onMounted(async () => {
     unlisten = await listen<TPairingStatus>('pairing-status', (event) => {

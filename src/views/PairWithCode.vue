@@ -4,6 +4,7 @@ import IphoneOption from '../components/IphoneOption.vue'
 import ManualPairForm from '../components/ManualPairForm.vue'
 import PairInstructions from '../components/PairInstructions.vue'
 import PairStep from '../components/PairStep.vue'
+import useCableWatch from '../hooks/pages/useCableWatch'
 
 interface IPairWithCodeProps {
   connectHost: string
@@ -12,6 +13,10 @@ interface IPairWithCodeProps {
 
 defineProps<IPairWithCodeProps>()
 const emit = defineEmits(['switch', 'usb', 'iphone', 'connected', 'back'])
+useCableWatch(
+  () => emit('connected'),
+  () => emit('usb'),
+)
 </script>
 
 <template>
