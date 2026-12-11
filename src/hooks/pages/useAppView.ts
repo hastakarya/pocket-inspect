@@ -11,6 +11,7 @@ export type TAppView =
   | 'settings'
   | 'iphone'
   | 'iphone-ready'
+  | 'usb'
 
 interface IUseAppView {
   view: Ref<TAppView>

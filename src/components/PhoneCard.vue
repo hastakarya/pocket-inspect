@@ -2,19 +2,22 @@
 import BaseCard from './BaseCard.vue'
 import type { TIphoneCardState } from '../types/iphone'
 
-interface IIphoneCardProps {
+interface IPhoneCardProps {
   state: TIphoneCardState
   text: string
+  /** Draws a camera hole instead of the iPhone’s island */
+  android?: boolean
 }
 
-defineProps<IIphoneCardProps>()
+defineProps<IPhoneCardProps>()
 </script>
 
 <template>
   <BaseCard>
     <svg width="232" height="232" viewBox="0 0 232 232" aria-hidden="true">
       <rect x="67" y="9" width="98" height="190" rx="19" class="body" />
-      <rect x="100" y="20" width="32" height="9" rx="4.5" class="part" />
+      <circle v-if="android" cx="116" cy="24.5" r="4.5" class="part" />
+      <rect v-else x="100" y="20" width="32" height="9" rx="4.5" class="part" />
       <rect v-if="state !== 'ready'" x="113" y="200" width="6" height="32" class="part" />
     </svg>
     <p class="status" :data-state="state" role="status">

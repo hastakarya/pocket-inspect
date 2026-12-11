@@ -26,7 +26,7 @@ defineProps<IPairInstructionsProps>()
   display: flex;
   flex-direction: column;
   gap: 24px;
-  width: 400px;
+  width: 440px;
 }
 
 .heading {

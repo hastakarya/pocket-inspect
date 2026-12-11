@@ -11,7 +11,7 @@ interface IPairWithCodeProps {
 }
 
 defineProps<IPairWithCodeProps>()
-const emit = defineEmits(['switch', 'iphone', 'connected', 'back'])
+const emit = defineEmits(['switch', 'usb', 'iphone', 'connected', 'back'])
 </script>
 
 <template>
@@ -37,7 +37,8 @@ const emit = defineEmits(['switch', 'iphone', 'connected', 'back'])
         press Connect.
       </PairStep>
       <template #actions>
-        <button type="button" class="btn" @click="emit('switch')">Use the QR code instead</button>
+        <button type="button" class="btn" @click="emit('switch')">Use the QR code</button>
+        <button type="button" class="btn" @click="emit('usb')">Use a USB cable</button>
         <IphoneOption @iphone="emit('iphone')" />
       </template>
     </PairInstructions>

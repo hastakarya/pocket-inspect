@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import BackButton from '../components/BackButton.vue'
-import IphoneCard from '../components/IphoneCard.vue'
+import PhoneCard from '../components/PhoneCard.vue'
 import PairInstructions from '../components/PairInstructions.vue'
 import PairStep from '../components/PairStep.vue'
 import useIphoneSetup from '../hooks/pages/useIphoneSetup'
@@ -12,7 +12,7 @@ const { status, statusText, openApp } = useIphoneSetup()
 <template>
   <main class="pair-view">
     <BackButton label="Back" @back="emit('back')" />
-    <IphoneCard :state="status" :text="statusText" />
+    <PhoneCard :state="status" :text="statusText" />
     <PairInstructions title="Set up an iPhone">
       <template #subtitle>
         Do this once per iPhone. After that, Safari’s Web Inspector debugs its pages over Wi-Fi.

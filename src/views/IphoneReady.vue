@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import BackButton from '../components/BackButton.vue'
-import IphoneCard from '../components/IphoneCard.vue'
+import PhoneCard from '../components/PhoneCard.vue'
 import PairInstructions from '../components/PairInstructions.vue'
 import PairStep from '../components/PairStep.vue'
 import useIphoneReady from '../hooks/pages/useIphoneReady'
@@ -17,7 +17,7 @@ const { error, openSafari } = useIphoneReady()
 <template>
   <main class="pair-view">
     <BackButton :label="canGoBack ? 'Back to devices' : 'Back'" @back="emit('back')" />
-    <IphoneCard state="ready" :text="error || 'iPhone set up'" />
+    <PhoneCard state="ready" :text="error || 'iPhone set up'" />
     <PairInstructions title="iPhone ready">
       <template #subtitle>
         Inspect its pages with Safari’s Web Inspector. After step 3 it also works over Wi-Fi,

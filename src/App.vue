@@ -6,6 +6,7 @@ import IphoneSetup from './views/IphoneSetup.vue'
 import PairDevice from './views/PairDevice.vue'
 import PairWithCode from './views/PairWithCode.vue'
 import SettingsView from './views/SettingsView.vue'
+import UsbSetup from './views/UsbSetup.vue'
 
 const { view, connectHost, canGoBack, showCodeView, pairAnother, pairFirst } = useAppView()
 </script>
@@ -15,6 +16,7 @@ const { view, connectHost, canGoBack, showCodeView, pairAnother, pairFirst } = u
     v-if="view === 'qr'"
     :can-go-back="canGoBack"
     @switch="showCodeView()"
+    @usb="view = 'usb'"
     @iphone="view = 'iphone'"
     @paired="showCodeView"
     @connected="view = 'connected'"
@@ -25,6 +27,7 @@ const { view, connectHost, canGoBack, showCodeView, pairAnother, pairFirst } = u
     :connect-host="connectHost"
     :can-go-back="canGoBack"
     @switch="view = 'qr'"
+    @usb="view = 'usb'"
     @iphone="view = 'iphone'"
     @connected="view = 'connected'"
     @back="view = 'connected'"
@@ -45,5 +48,6 @@ const { view, connectHost, canGoBack, showCodeView, pairAnother, pairFirst } = u
     :can-go-back="canGoBack"
     @back="view = canGoBack ? 'connected' : 'qr'"
   />
+  <UsbSetup v-else-if="view === 'usb'" @back="view = 'qr'" @connected="view = 'connected'" />
   <SettingsView v-else-if="view === 'settings'" @back="view = 'connected'" />
 </template>

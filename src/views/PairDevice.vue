@@ -11,7 +11,7 @@ interface IPairDeviceProps {
 }
 
 defineProps<IPairDeviceProps>()
-const emit = defineEmits(['switch', 'iphone', 'connected', 'paired', 'back'])
+const emit = defineEmits(['switch', 'usb', 'iphone', 'connected', 'paired', 'back'])
 const { qrPayload, pairingState, statusText } = usePairDevice(
   () => emit('connected'),
   (host) => emit('paired', host),
@@ -39,7 +39,8 @@ const { qrPayload, pairingState, statusText } = usePairDevice(
         The phone connects by itself. You pair once per computer.
       </PairStep>
       <template #actions>
-        <button type="button" class="btn" @click="emit('switch')">Pair with a code instead</button>
+        <button type="button" class="btn" @click="emit('switch')">Pair with a code</button>
+        <button type="button" class="btn" @click="emit('usb')">Use a USB cable</button>
         <IphoneOption @iphone="emit('iphone')" />
       </template>
     </PairInstructions>
