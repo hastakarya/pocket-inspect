@@ -1,5 +1,6 @@
 //! The one place that finds and runs the adb binary, so swapping in a bundled adb later is local.
 
+use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -7,6 +8,20 @@ pub const PAIRING_SERVICE: &str = "_adb-tls-pairing._tcp";
 pub const CONNECT_SERVICE: &str = "_adb-tls-connect._tcp";
 pub const CHROME_SOCKET: &str = "chrome_devtools_remote";
 const DEVTOOLS_SOCKET: &str = "devtools_remote";
+
+/// A command that opens no terminal window on Windows, where the release build has no console to
+/// share. CREATE_NO_WINDOW rather than DETACHED_PROCESS, so the adb that scrcpy starts stays hidden too.
+pub fn hidden_command(program: impl AsRef<OsStr>) -> Command {
+    #[cfg_attr(not(windows), allow(unused_mut))]
+    let mut command = Command::new(program);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
+    command
+}
 
 #[derive(Debug, PartialEq)]
 pub struct DeviceEntry {
@@ -130,7 +145,7 @@ impl Adb {
     }
 
     fn run(&self, args: &[&str]) -> Result<String, String> {
-        let output = Command::new(&self.path)
+        let output = hidden_command(&self.path)
             .args(args)
             .output()
             .map_err(|err| format!("Could not run adb: {err}"))?;

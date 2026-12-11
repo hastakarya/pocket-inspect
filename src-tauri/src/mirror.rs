@@ -4,14 +4,14 @@
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read};
 use std::path::PathBuf;
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State};
 
-use crate::adb::Adb;
+use crate::adb::{Adb, hidden_command};
 
 /// One scrcpy per phone serial. The number tells a mirror apart from a newer one for the same
 /// phone, so a closing window never forgets a mirror started after it.
@@ -55,7 +55,7 @@ pub fn start_mirror(
         .join("scrcpy-server");
     let adb = Adb::locate()?;
     // Audio stays on the phone: scrcpy would otherwise move it to this computer
-    let mut child = Command::new(scrcpy()?)
+    let mut child = hidden_command(scrcpy()?)
         .args([&format!("--serial={serial}"), "--no-audio"])
         .env("ADB", adb.path())
         .env("SCRCPY_SERVER_PATH", server)
