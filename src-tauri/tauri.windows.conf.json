@@ -10,6 +10,8 @@
       "binaries/libusb-1.0.dll": "libusb-1.0.dll",
       "binaries/SDL3.dll": "SDL3.dll",
       "binaries/swresample-7.dll": "swresample-7.dll",
+      "binaries/adb-NOTICE.txt": "licenses/adb-NOTICE.txt",
+      "binaries/scrcpy-LICENSE.txt": "licenses/scrcpy-LICENSE.txt",
       "binaries/scrcpy-server": "scrcpy-server"
     }
   }

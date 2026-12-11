@@ -3,6 +3,7 @@ name = "pocket-inspect"
 version = "0.1.2"
 description = "Debug web pages on your Android phone over Wi-Fi"
 authors = ["you"]
+license = "MIT"
 edition = "2024"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html

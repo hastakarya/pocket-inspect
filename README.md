@@ -163,5 +163,9 @@ stored as GitHub secrets for the workflow.
 
 ## Licenses
 
-The app bundles Android SDK Platform-Tools (adb) and scrcpy, both Apache-2.0. Settings → About →
-Open-source licenses lists every dependency. After adding or updating one, run `pnpm notices`.
+Pocket Inspect is released under the [MIT License](LICENSE).
+
+The app bundles Android SDK Platform-Tools (adb) and scrcpy, both Apache-2.0, as separate
+programs. Their license and notice files ship with the app in its `licenses` folder. Settings →
+About → Open-source licenses lists every dependency. After adding or updating one, run
+`pnpm notices`.
